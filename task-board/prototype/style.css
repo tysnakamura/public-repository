@@ -1,0 +1,59 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, "Hiragino Sans", "Yu Gothic", sans-serif; color: #222; background: #f1f3f6; }
+.proto-note { background: #fff7d6; color: #6b5800; font-size: 12px; text-align: center; padding: 4px; border-bottom: 1px solid #ecdf9c; }
+
+button, select, input, textarea { font: inherit; }
+button { cursor: pointer; border: 1px solid #c4c9d2; background: #fff; border-radius: 6px; padding: 6px 12px; }
+button:hover:not(:disabled) { background: #eef1f5; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.primary { background: #2b6cb0; border-color: #2b6cb0; color: #fff; }
+button.primary:hover:not(:disabled) { background: #245a94; }
+button.danger { color: #b42318; border-color: #e3b1ab; }
+
+.app-header { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: #fff; border-bottom: 1px solid #dde1e7; flex-wrap: wrap; }
+.app-header h1 { font-size: 18px; margin: 0 12px 0 0; }
+.app-header select { padding: 6px 8px; min-width: 160px; border: 1px solid #c4c9d2; border-radius: 6px; }
+
+#board { display: flex; gap: 12px; padding: 16px; align-items: flex-start; overflow-x: auto; min-height: calc(100vh - 100px); }
+
+.column { flex: 0 0 260px; background: #e4e8ee; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 8px; border: 2px solid transparent; }
+.column.col-dragging { opacity: .4; }
+.column.col-over { border: 2px dashed #2b6cb0; }
+.column.drop-target { border: 2px dashed #2b6cb0; background: #dbe7f5; }
+.column-head { display: flex; align-items: center; gap: 6px; padding: 2px 4px; cursor: grab; position: relative; }
+.column-head h2 { font-size: 14px; margin: 0; flex: 1; }
+.column-head .count { color: #555; font-weight: normal; }
+.column-head .done-badge { font-size: 11px; background: #d4edda; color: #1d5a2c; padding: 1px 6px; border-radius: 10px; margin-left: 4px; font-weight: normal; }
+.menu-btn { border: none; background: transparent; padding: 2px 8px; font-size: 16px; }
+.menu { position: absolute; right: 0; top: 100%; z-index: 10; background: #fff; border: 1px solid #c4c9d2; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,.15); display: flex; flex-direction: column; min-width: 110px; }
+.menu button { border: none; border-radius: 0; text-align: left; }
+
+.cards { display: flex; flex-direction: column; gap: 8px; min-height: 24px; }
+.card { background: #fff; border-radius: 6px; padding: 8px 10px; box-shadow: 0 1px 2px rgba(0,0,0,.15); cursor: pointer; }
+.card:hover { box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.card.dragging { opacity: .4; }
+.card-top { display: flex; gap: 6px; align-items: flex-start; }
+.card-title { font-size: 14px; word-break: break-all; }
+.badge { flex: none; font-size: 11px; font-weight: bold; padding: 1px 6px; border-radius: 4px; }
+.badge.high { background: #fde2e0; color: #b42318; }
+.badge.mid { background: #fff0b8; color: #7a5b00; }
+.badge.low { background: #e3e5e8; color: #555; }
+.card-due { font-size: 12px; color: #555; margin-top: 4px; }
+.card-due.overdue { color: #d92d20; font-weight: bold; }
+.add-card { background: transparent; border: none; color: #444; text-align: left; }
+.add-column { flex: 0 0 160px; }
+.empty { text-align: center; color: #777; margin: 40px auto; }
+
+dialog { border: none; border-radius: 10px; padding: 20px; width: min(420px, 92vw); box-shadow: 0 8px 30px rgba(0,0,0,.3); }
+dialog::backdrop { background: rgba(0,0,0,.4); }
+dialog h2 { margin: 0 0 12px; font-size: 17px; }
+dialog label { display: block; font-size: 13px; margin-top: 10px; color: #444; }
+dialog label.check { display: flex; gap: 6px; align-items: center; }
+dialog input[type=text], dialog input[type=date], dialog textarea, dialog select { width: 100%; padding: 6px 8px; border: 1px solid #c4c9d2; border-radius: 6px; margin-top: 4px; }
+.error { color: #d92d20; font-size: 12px; margin: 4px 0 0; min-height: 0; }
+.error:empty { display: none; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.actions .left { margin-right: auto; }
+
+.sort-label { margin-left: auto; font-size: 13px; color: #444; display: flex; align-items: center; gap: 6px; }
+.sort-label select { min-width: 150px; }

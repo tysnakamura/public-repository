@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>タスクボード（画面プロトタイプ）</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="proto-note">画面イメージ確認用のモックです。データは保存されず、再読込で初期状態に戻ります。</div>
+
+  <header class="app-header">
+    <h1>タスクボード</h1>
+    <select id="board-select" aria-label="ボードを選択"></select>
+    <button type="button" id="board-new">新規ボード</button>
+    <button type="button" id="board-rename">名前変更</button>
+    <button type="button" id="board-delete" class="danger">削除</button>
+    <label class="sort-label">並び順
+      <select id="sort-select">
+        <option value="manual">手動</option>
+        <option value="priority">優先度順（高→低）</option>
+        <option value="due">期限順（近い順）</option>
+      </select>
+    </label>
+  </header>
+
+  <main id="board" aria-label="ボード"></main>
+
+  <!-- カードダイアログ -->
+  <dialog id="card-dialog">
+    <form id="card-form" novalidate>
+      <h2 id="card-dialog-title">カードを追加</h2>
+      <label for="c-title">タイトル（必須・50文字まで）</label>
+      <input id="c-title" type="text" maxlength="50" autocomplete="off">
+      <p class="error" id="c-title-err"></p>
+      <label for="c-desc">説明文（500文字まで）</label>
+      <textarea id="c-desc" rows="4" maxlength="500"></textarea>
+      <p class="error" id="c-desc-err"></p>
+      <label for="c-priority">優先度</label>
+      <select id="c-priority">
+        <option value="high">高</option>
+        <option value="mid" selected>中</option>
+        <option value="low">低</option>
+      </select>
+      <label for="c-due">期限（任意）</label>
+      <input id="c-due" type="date">
+      <p class="error" id="c-due-err"></p>
+      <div class="actions">
+        <button type="button" id="c-delete" class="danger left">削除</button>
+        <button type="button" data-close>キャンセル</button>
+        <button type="submit" class="primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ボードダイアログ -->
+  <dialog id="board-dialog">
+    <form id="board-form" novalidate>
+      <h2 id="board-dialog-title">ボードを作成</h2>
+      <label for="b-name">ボード名（必須・30文字まで）</label>
+      <input id="b-name" type="text" maxlength="30" autocomplete="off">
+      <p class="error" id="b-name-err"></p>
+      <div class="actions">
+        <button type="button" data-close>キャンセル</button>
+        <button type="submit" class="primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 列ダイアログ -->
+  <dialog id="column-dialog">
+    <form id="column-form" novalidate>
+      <h2 id="column-dialog-title">列を追加</h2>
+      <label for="l-name">列名（必須・20文字まで）</label>
+      <input id="l-name" type="text" maxlength="20" autocomplete="off">
+      <p class="error" id="l-name-err"></p>
+      <label class="check"><input id="l-done" type="checkbox"> 完了列（期限切れの強調対象から外す）</label>
+      <div class="actions">
+        <button type="button" data-close>キャンセル</button>
+        <button type="submit" class="primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
