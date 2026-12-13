@@ -5,12 +5,6 @@ spring:
     url: jdbc:postgresql://127.0.0.1:5432/taskboard
     username: taskboard
     password: taskboard
-  autoconfigure:
-    # 暫定: Docker（PostgreSQL）導入前にサーバーを起動できるよう、DB関連の自動構成を除外している。
-    # DB導入後（実装順序の2）に、この exclude を丸ごと削除すること。
-    exclude:
-      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
-      - org.springframework.boot.flyway.autoconfigure.FlywayAutoConfiguration
 
 server:
   address: 127.0.0.1
