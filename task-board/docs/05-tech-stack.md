@@ -1,6 +1,6 @@
 # タスクボード 技術スタック
 
-版: 0.2（ドラフト） / 親文書: [要件定義書](01-requirements.md) v0.6
+版: 0.3（ドラフト） / 親文書: [要件定義書](01-requirements.md) v0.6
 
 ## 1. 指定された前提
 
@@ -15,9 +15,9 @@
 
 | 領域 | 採用 | 選定理由 | 検討したが採用しなかったもの |
 |---|---|---|---|
-| 言語 | Java 21（LTS） | Spring Boot の最新系が要求する水準を満たす長期サポート版。record や switch 式でDTOを短く書ける。 | Java 17：動くが、新規ならより新しいLTSを選ぶ。 |
-| フレームワーク | Spring Boot（最新の安定版）+ Spring Web（`spring-boot-starter-web`） | 指定。REST API・静的ファイルの配信・設定・テストが1つにまとまる。 | WebFlux：非同期処理は、利用者1人の規模に過剰。 |
-| ビルド | Maven（Maven Wrapper 同梱） | Java の標準的な構成で、情報が多い。Wrapper により、Maven を別途入れなくてよい。 | Gradle：柔軟だが、設定の書き方の学習が増える。 |
+| 言語 | Java 25（LTS） | 最新のLTS（2025年9月リリース、Temurin のサポートは2033年9月まで）。record や switch 式でDTOを短く書ける。 | Java 21：1つ前のLTS。動くが、新規なら最新を選ぶ。Java 17：Oracle の Premier サポートが2026年9月で終了済み。 |
+| フレームワーク | Spring Boot 4.2.0 + Spring Web MVC（`spring-boot-starter-webmvc`） | 指定。REST API・静的ファイルの配信・設定・テストが1つにまとまる。 | WebFlux：非同期処理は、利用者1人の規模に過剰。Spring Boot 4.1 / 4.0：1つ前・2つ前の系統。4.0 は OSS サポートが2026年12月末で終了する。 |
+| ビルド | Gradle（Groovy DSL、Gradle Wrapper 同梱） | Spring Initializr の既定に近く、設定が短い。Wrapper により、Gradle を別途入れなくてよい。 | Maven：Java の標準的な構成だが、XML の設定が長い。Kotlin DSL：型補完は効くが、Kotlin の構文の学習が増える。 |
 | 画面 | HTML / CSS / JavaScript（フレームワークなし） | 学習目的のため、状態管理・描画・イベント処理を自分で書く。Next.js は今回対象外。画面は Spring Boot が静的ファイルとして配信する。 | Next.js / React / Vue：対象外・または仕組みが隠れる。 |
 | 通信 | REST API（JSON）、ブラウザの fetch | 画面とサーバーの役割を分けて学べる。画面側にライブラリが要らない。JSON の変換は Spring Boot 同梱の Jackson が行う。 | GraphQL / WebSocket：この規模には過剰。 |
 | データベース | PostgreSQL 17 | 指定。本格的なRDBMSで、外部キー・トランザクション・`CHECK`・日付型など、設計書のDB設計をそのまま表現できる。 | SQLite：前版の採用。PostgreSQL の指定により不採用。 |
@@ -31,9 +31,10 @@
 | 入力ダイアログ | `<dialog>` 要素 | 標準で、モーダル表示と Esc キーで閉じる動作（N-09）を備える。 | 自作のモーダル：実装が増える。 |
 | 実行環境 | 自分のPC（localhost） | 公開・デプロイの手間とセキュリティ要件を省ける。 | クラウド公開：認証・運用の要件が増える（対象外）。 |
 | バージョン管理 | Git / GitHub | すでにリポジトリがあり、変更履歴を残せる。 | — |
-| 開発環境 | Cursor（エディタ）+ JDK 21 + Docker Desktop | 利用中の環境に、Java の実行とDBの起動に必要なものを足す。 | — |
+| 開発環境 | Cursor（エディタ）+ JDK 25 + Docker Desktop | 利用中の環境に、Java の実行とDBの起動に必要なものを足す。 | — |
 
-- Spring Boot の版は、プロジェクト作成時点の最新の安定版（Spring Initializr の既定）を使う。本書の採用判断は、版が上がっても変わらない。
+- Spring Boot に公式の LTS は無く、マイナー系統ごとに OSS サポート期間がある（4.2 は2027年12月末まで）。プロジェクト作成時点（2026年12月）の最新の安定版 4.2.0 を使う。本書の採用判断は、版が上がっても変わらない。
+- Java の LTS は 17 / 21 / 25（次は2027年9月の 29）。JDK は Eclipse Temurin 25 を `~/.jdks/temurin-25` に置き、`JAVA_HOME` で指定する。
 - ライブラリは、Spring Web・Validation・JDBC・Flyway・PostgreSQL JDBC ドライバ・（テスト用）Testcontainers に絞る。Lombok などの追加ライブラリは入れない（DTOは record で足りる）。
 - Spring Data JPA は採用しないので、依存に含めない。含めると接続設定やDDLの自動生成が混ざり、Flyway と二重管理になる。
 
@@ -44,7 +45,7 @@ flowchart LR
     subgraph PC[自分のPC]
         direction LR
         BR[ブラウザ<br/>HTML / CSS / JavaScript]
-        SV[サーバー<br/>Java 21 + Spring Boot]
+        SV[サーバー<br/>Java 25 + Spring Boot]
         subgraph DK[Docker]
             DB[(PostgreSQL 17<br/>taskboard)]
         end
@@ -78,8 +79,8 @@ flowchart LR
 
 ```
 task-board/
-├── pom.xml
-├── mvnw / mvnw.cmd / .mvn/         Maven Wrapper
+├── build.gradle / settings.gradle  ビルド設定
+├── gradlew / gradlew.bat / gradle/ Gradle Wrapper
 ├── compose.yaml                    PostgreSQL の起動定義
 ├── src/
 │   ├── main/
@@ -111,14 +112,14 @@ task-board/
 
 ```
 docker compose up -d      # PostgreSQL を起動
-./mvnw spring-boot:run    # サーバーを起動（Flyway がテーブルを作る）
+./gradlew bootRun         # サーバーを起動（Flyway がテーブルを作る）
 ```
 
 ブラウザで `http://127.0.0.1:8080` を開く。これでコマンド2つ（N-13）。
 
 ## 7. 実装の順序
 
-1. 土台：Spring Initializr でプロジェクトを作成し、`compose.yaml` で PostgreSQL を起動して、サーバーが起動してDBに接続できることを確認する
+1. 土台：Spring Initializr でプロジェクトを作成し、サーバーが起動することを確認する（完了。DBの自動構成は暫定で除外中）。続けて、`compose.yaml` で PostgreSQL を起動してDBに接続できることを確認する
 2. DB：`V1__init.sql` を書き、Flyway でテーブルを作る。SQLで直接動作を確認する
 3. サーバー：ボード・列・カードのAPI（検証とトランザクションを含む）。画面なしで、curl とテストで動作を確認する
 4. 画面の骨組み：`static/` に、列とカードの静的な見た目を作る（`prototype/` を元にする）
