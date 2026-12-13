@@ -1,6 +1,6 @@
 # タスクボード API・処理設計
 
-版: 0.2（ドラフト） / 親文書: [要件定義書](01-requirements.md) v0.5
+版: 0.3（ドラフト） / 親文書: [要件定義書](01-requirements.md) v0.6
 
 画面とサーバーの間の通信（REST API）、入力検証、処理の分担、ドラッグ&ドロップの方式を定める。
 
@@ -17,11 +17,11 @@ flowchart LR
     end
     subgraph S[サーバー]
         direction TB
-        RT[routes<br/>API]
-        VA{validate}
-        TX[トランザクション]
+        RT[Controller<br/>API]
+        VA{検証<br/>Bean Validation}
+        TX[Service<br/>トランザクション]
     end
-    DB[(SQLite)]
+    DB[(PostgreSQL)]
 
     U -- 操作・入力 --> UI --> AP
     AP --> AI -- "リクエスト（JSON）" --> RT --> VA
@@ -135,12 +135,12 @@ flowchart LR
 
 ## 3. 入力検証
 
-検証は3か所で行う。サーバー側（validate.js）が最終的な判断になる。
+検証は3か所で行う。サーバー側が最終的な判断になる。
 
 | 層 | 役割 |
 |---|---|
 | 画面 | 利用者にすぐ知らせるため。空欄や文字数をチェックする。 |
-| サーバー（validate.js） | 画面を通らない入力（APIへの直接送信）も含めて、すべて検査する。エラーメッセージを返す。 |
+| サーバー（Bean Validation + Service） | 画面を通らない入力（APIへの直接送信）も含めて、すべて検査する。形式・文字数は、リクエストの record に付けた `@NotBlank` `@Size` などで、列数・同一ボードかどうかは Service で検査する。違反は 400 / 409 のエラー応答にする。 |
 | DB（CHECK・外部キー） | 検証をすり抜けた場合の最後の防御。（[データベース設計](04-database-design.md)） |
 
 | 項目 | ルール |
@@ -158,19 +158,20 @@ flowchart LR
 
 ### 4.1 サーバー側
 
-| 関数・処理 | 役割 | 対応要件 |
+| クラス・メソッド | 役割 | 対応要件 |
 |---|---|---|
-| openDb() | DBを開き、外部キーを有効にして `schema.sql` を適用する。ファイルがなければ作る。 | N-07, N-12, N-13 |
-| ensureDefaultBoard() | 起動時に、ボードが1つもなければ「マイボード」と既定の3列を作る。 | F-10 |
-| createBoard(name) | ボードと既定の3列（To Do / Doing / Done=完了列）を1つのトランザクションで作る。 | F-11, N-12 |
-| getBoard(id) | ボード・列・カードを取得し、まとめて返す。 | F-01 |
-| deleteColumn(id) | カードの有無と最後の1列かを確認し、削除して `position` を詰め直す。 | F-17 |
-| moveCard(id, columnId, index) | 移動元・移動先の `position` を詰め直す。1つのトランザクションで行う。 | F-05, F-06, N-12 |
-| deleteCard(id) | 削除して、同じ列の `position` を詰め直す。 | F-04 |
+| Flyway（起動時に自動） | `V1__init.sql` を適用して、テーブルがなければ作る。DBに接続できなければ起動に失敗し、理由をログに出す。 | N-07, N-12, N-13 |
+| ensureDefaultBoard()（`ApplicationRunner`） | 起動時に、ボードが1つもなければ「マイボード」と既定の3列を作る。 | F-10 |
+| BoardService.createBoard(name) | ボードと既定の3列（To Do / Doing / Done=完了列）を1つのトランザクションで作る。 | F-11, N-12 |
+| BoardService.getBoard(id) | ボード・列・カードを取得し、まとめて返す。 | F-01 |
+| ColumnService.deleteColumn(id) | カードの有無と最後の1列かを確認し、削除して `position` を詰め直す。 | F-17 |
+| CardService.moveCard(id, columnId, index) | 移動元・移動先の `position` を詰め直す。1つのトランザクション（`@Transactional`）で行う。 | F-05, F-06, N-12 |
+| CardService.deleteCard(id) | 削除して、同じ列の `position` を詰め直す。 | F-04 |
 
 - `position` の振り直しの方針は [データベース設計](04-database-design.md) 5章を参照。
 - `moveCard` を1つにまとめるのは、列間移動と同列内の並び替えが「移動先の列と位置を指定する」という同じ操作だからである。
-- SQL は、入力値を `?` のパラメータで渡す（文字列連結をしない）。
+- SQL は、入力値を `JdbcClient` のパラメータ（`:name` 形式）で渡す（文字列連結をしない）。
+- エラー応答は `@RestControllerAdvice` で一括して作り、`{"error": "理由"}` の形にする。
 
 ### 4.2 画面側
 

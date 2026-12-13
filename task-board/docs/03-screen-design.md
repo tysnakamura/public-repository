@@ -1,6 +1,6 @@
 # タスクボード 画面設計
 
-版: 0.2（ドラフト） / 親文書: [要件定義書](01-requirements.md) v0.5 / 対応する機能: [機能要件](02-functional-requirements.md)
+版: 0.2（ドラフト） / 親文書: [要件定義書](01-requirements.md) v0.6 / 対応する機能: [機能要件](02-functional-requirements.md)
 
 ## 1. ボード画面（ページはこの1つのみ）
 
