@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>タスクボード</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>タスクボード</h1>
+  </header>
+
+  <main id="board">
+    <section class="column" data-status="todo">
+      <h2 class="column-title">To Do <span class="count">0</span></h2>
+      <div class="cards" data-status="todo"></div>
+      <button type="button" class="add-btn" data-status="todo">+ カード追加</button>
+    </section>
+
+    <section class="column" data-status="doing">
+      <h2 class="column-title">Doing <span class="count">0</span></h2>
+      <div class="cards" data-status="doing"></div>
+      <button type="button" class="add-btn" data-status="doing">+ カード追加</button>
+    </section>
+
+    <section class="column" data-status="done">
+      <h2 class="column-title">Done <span class="count">0</span></h2>
+      <div class="cards" data-status="done"></div>
+      <button type="button" class="add-btn" data-status="done">+ カード追加</button>
+    </section>
+  </main>
+
+  <dialog id="card-dialog">
+    <form id="card-form" novalidate>
+      <h2 id="dialog-title">カードを追加</h2>
+
+      <label for="f-title">タイトル（必須）</label>
+      <input id="f-title" name="title" type="text" maxlength="50" autocomplete="off">
+
+      <label for="f-desc">説明文</label>
+      <textarea id="f-desc" name="description" rows="4" maxlength="500"></textarea>
+
+      <div class="row">
+        <div>
+          <label for="f-priority">優先度</label>
+          <select id="f-priority" name="priority">
+            <option value="high">高</option>
+            <option value="medium" selected>中</option>
+            <option value="low">低</option>
+          </select>
+        </div>
+        <div>
+          <label for="f-due">期限</label>
+          <input id="f-due" name="dueDate" type="date">
+        </div>
+      </div>
+
+      <p id="form-error" class="error" role="alert" hidden></p>
+
+      <div class="actions">
+        <button type="button" id="delete-btn" class="danger" hidden>削除</button>
+        <span class="spacer"></span>
+        <button type="button" id="cancel-btn">キャンセル</button>
+        <button type="submit" class="primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
