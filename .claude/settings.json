@@ -55,11 +55,17 @@
       "Bash(npm test*)",
       "Bash(npm install*)",
       "Bash(npx *)",
-      "Bash(python3 *)"
+      "Bash(python3 *)",
+      "Bash(gh issue create*)",
+      "Bash(gh issue edit*)",
+      "Bash(gh pr create*)",
+      "Bash(gh label list*)",
+      "Bash(gh auth status*)"
     ],
     "ask": [
       "Bash(git push*)",
-      "Bash(cp *)"
+      "Bash(cp *)",
+      "Bash(gh pr merge*)"
     ],
     "deny": [
       "Bash(rm *)",
@@ -88,6 +94,19 @@
       "Bash(git filter-branch*)",
       "Bash(git reflog expire*)",
       "Bash(git gc --prune*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/block-main-git.sh"
+          }
+        ]
+      }
     ]
   }
 }
