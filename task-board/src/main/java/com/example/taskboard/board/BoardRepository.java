@@ -1,0 +1,82 @@
+package com.example.taskboard.board;
+
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class BoardRepository {
+
+	private final JdbcClient jdbc;
+
+	BoardRepository(JdbcClient jdbc) {
+		this.jdbc = jdbc;
+	}
+
+	List<BoardSummary> findAll() {
+		return jdbc.sql("SELECT id, name FROM boards ORDER BY created_at, id")
+				.query((rs, n) -> new BoardSummary(rs.getLong("id"), rs.getString("name")))
+				.list();
+	}
+
+	Optional<BoardDetail> findDetail(long id) {
+		Optional<BoardSummary> board = jdbc.sql("SELECT id, name FROM boards WHERE id = :id")
+				.param("id", id)
+				.query((rs, n) -> new BoardSummary(rs.getLong("id"), rs.getString("name")))
+				.optional();
+		if (board.isEmpty()) {
+			return Optional.empty();
+		}
+
+		// 列ごとのカードを、列IDをキーにまとめる（position 昇順）
+		Map<Long, List<BoardDetail.CardView>> cardsByColumn = new LinkedHashMap<>();
+		jdbc.sql("""
+				SELECT c.id, c.column_id, c.title, c.description, c.priority, c.due_date,
+				       c.position, c.created_at, c.updated_at
+				FROM cards c
+				JOIN columns col ON col.id = c.column_id
+				WHERE col.board_id = :boardId
+				ORDER BY c.column_id, c.position, c.id
+				""")
+				.param("boardId", id)
+				.query((rs, n) -> {
+					cardsByColumn.computeIfAbsent(rs.getLong("column_id"), k -> new ArrayList<>())
+							.add(new BoardDetail.CardView(
+									rs.getLong("id"),
+									rs.getString("title"),
+									rs.getString("description"),
+									rs.getString("priority"),
+									rs.getObject("due_date", LocalDate.class),
+									rs.getInt("position"),
+									rs.getObject("created_at", OffsetDateTime.class),
+									rs.getObject("updated_at", OffsetDateTime.class)));
+					return null;
+				})
+				.list();
+
+		List<BoardDetail.ColumnView> columns = jdbc.sql("""
+				SELECT id, name, position, is_done
+				FROM columns
+				WHERE board_id = :boardId
+				ORDER BY position, id
+				""")
+				.param("boardId", id)
+				.query((rs, n) -> new BoardDetail.ColumnView(
+						rs.getLong("id"),
+						rs.getString("name"),
+						rs.getInt("position"),
+						rs.getBoolean("is_done"),
+						cardsByColumn.getOrDefault(rs.getLong("id"), List.of())))
+				.list();
+
+		return Optional.of(new BoardDetail(board.get().id(), board.get().name(), columns));
+	}
+
+}

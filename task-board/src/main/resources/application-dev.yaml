@@ -1,0 +1,4 @@
+# 開発用プロファイル（--spring.profiles.active=dev）。テストデータを Flyway で投入する。
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/dev
