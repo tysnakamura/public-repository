@@ -117,6 +117,17 @@ docker compose up -d      # PostgreSQL を起動
 
 ブラウザで `http://127.0.0.1:8080` を開く。これでコマンド2つ（N-13）。
 
+### テストデータ付きで起動して、読み取りAPIを確認する
+
+```
+./gradlew bootRun --args='--spring.profiles.active=dev'   # dev: テストデータ（db/dev/V1000__dev_test_data.sql）を投入して起動
+curl http://127.0.0.1:8080/api/boards                      # ボード一覧
+curl http://127.0.0.1:8080/api/boards/{id}                 # 列・カードを含むボード（{id} は一覧で確認）
+```
+
+- テストデータは `dev` プロファイルのときだけ Flyway が投入する。通常起動（プロファイルなし）では入らない。
+- 一度投入したデータは、DBを作り直す（`docker compose down -v`）まで残る。
+
 ### DB接続の確認
 
 ```
