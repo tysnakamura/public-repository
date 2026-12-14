@@ -117,6 +117,17 @@ docker compose up -d      # PostgreSQL を起動
 
 ブラウザで `http://127.0.0.1:8080` を開く。これでコマンド2つ（N-13）。
 
+### DB接続の確認
+
+```
+curl http://127.0.0.1:8080/actuator/health          # "db":{"status":"UP"} ならサーバー経由でDBに接続できている
+docker compose exec postgres psql -U taskboard -d taskboard -c '\dt'   # boards / columns / cards ができている
+```
+
+- `/actuator/health` は動作確認用に `health` だけを公開している（`application.yaml` の `management`）。
+- `docker` コマンドが見つからない場合は Docker Desktop を起動し、PATH に `/Applications/Docker.app/Contents/Resources/bin` を加える。
+- `java` が見つからない場合は `JAVA_HOME` に JDK 25 を指定する（例：`~/.jdks/temurin-25/Contents/Home`）。
+
 ## 7. 実装の順序
 
 1. 土台：Spring Initializr でプロジェクトを作成し、サーバーが起動することを確認する（完了。DBの自動構成は暫定で除外中）。続けて、`compose.yaml` で PostgreSQL を起動してDBに接続できることを確認する
