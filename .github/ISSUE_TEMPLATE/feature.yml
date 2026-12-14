@@ -1,0 +1,24 @@
+name: 機能追加・改善
+description: 新機能や既存機能の改善
+title: "[機能] "
+labels: ["type:feat"]
+body:
+  - type: textarea
+    id: background
+    attributes:
+      label: 背景・目的
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: 対応内容
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 受け入れ条件
+      placeholder: "- [ ] ..."
+    validations:
+      required: true
