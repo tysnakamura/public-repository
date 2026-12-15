@@ -33,6 +33,12 @@ class CardController {
 		return service.update(id, request);
 	}
 
+	/** 列間の移動と、同じ列内の並び替え（どちらも「移動先の列と位置」を指定する同じ操作）。 */
+	@PostMapping("/api/cards/{id}/move")
+	CardView move(@PathVariable long id, @Valid @RequestBody MoveRequest request) {
+		return service.move(id, request.columnId(), request.index());
+	}
+
 	@DeleteMapping("/api/cards/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void delete(@PathVariable long id) {

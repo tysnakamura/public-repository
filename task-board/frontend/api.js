@@ -37,5 +37,6 @@ const api = {
   deleteColumn: (id) => request('/api/columns/' + encodeURIComponent(id), 'DELETE'),
   createCard: (columnId, card) => request('/api/columns/' + encodeURIComponent(columnId) + '/cards', 'POST', card),
   updateCard: (id, card) => request('/api/cards/' + encodeURIComponent(id), 'PATCH', card),
+  moveCard: (id, target) => request('/api/cards/' + encodeURIComponent(id) + '/move', 'POST', target),
   deleteCard: (id) => request('/api/cards/' + encodeURIComponent(id), 'DELETE'),
 };

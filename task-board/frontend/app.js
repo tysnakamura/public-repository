@@ -6,6 +6,7 @@ const PRIORITY_LABEL = { high: '高', medium: '中', low: '低' };
 // 保持する状態は2つだけ
 let boards = [];        // ボード一覧 [{id, name}]
 let currentBoard = null; // 選択中のボード（列・カードを含む）
+let drag = null;         // ドラッグ中のカード { id }（表示だけの状態）
 let openMenuId = null;   // 開いている列メニューの列ID（表示だけの状態）
 const MAX_COLUMNS = 8;
 
@@ -89,12 +90,30 @@ function renderColumn(col) {
   const cards = el('div', { class: 'cards' }, col.cards.map((c) => renderCard(c, col)));
   const add = el('button', { type: 'button', class: 'add-card', text: '+ カード追加',
     onclick: () => openCardDialog(col) });
-  return el('section', { class: 'column', 'data-id': col.id }, [head, cards, add]);
+  const section = el('section', { class: 'column', 'data-id': col.id }, [head, cards, add]);
+
+  // ドロップ先。ドラッグ中は移動先の列を点線で強調する
+  section.addEventListener('dragover', (e) => {
+    if (!drag) return;
+    e.preventDefault();
+    section.classList.add('drop-target');
+  });
+  section.addEventListener('dragleave', (e) => {
+    if (!section.contains(e.relatedTarget)) section.classList.remove('drop-target');
+  });
+  section.addEventListener('drop', (e) => {
+    if (!drag) return;
+    e.preventDefault();
+    section.classList.remove('drop-target');
+    dropCard(col, cards, e.clientY);
+  });
+  return section;
 }
 
 function renderCard(card, col) {
   const overdue = isOverdue(card, col);
   const node = el('div', { class: 'card', 'data-id': card.id, tabindex: '0', role: 'button',
+    draggable: 'true',
     onclick: () => openCardDialog(col, card),
     onkeydown: (e) => { if (e.key === 'Enter') openCardDialog(col, card); } }, [
     el('div', { class: 'card-top' }, [
@@ -106,7 +125,34 @@ function renderCard(card, col) {
           text: '期限 ' + card.dueDate.slice(5).replace('-', '/') + (overdue ? '（期限切れ）' : '') })
       : null,
   ]);
+  node.addEventListener('dragstart', (e) => {
+    drag = { id: card.id };
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', String(card.id));
+    setTimeout(() => node.classList.add('dragging'), 0); // すぐに付けるとドラッグ画像まで薄くなる
+  });
+  node.addEventListener('dragend', () => {
+    drag = null;
+    document.querySelectorAll('.dragging, .drop-target').forEach((n) => n.classList.remove('dragging', 'drop-target'));
+  });
   return node;
+}
+
+// ---- カードの移動・並び替え（HTML5 Drag and Drop） ----
+// 挿入位置: カーソルのY座標が、各カードの中心より上にある最初のカードの手前（ドラッグ中のカード自身は数えない）
+function dropIndex(cardsEl, y) {
+  const nodes = [...cardsEl.querySelectorAll('.card:not(.dragging)')];
+  const i = nodes.findIndex((n) => { const r = n.getBoundingClientRect(); return y < r.top + r.height / 2; });
+  return i === -1 ? nodes.length : i;
+}
+
+function dropCard(toColumn, cardsEl, y) {
+  const id = drag.id;
+  const index = dropIndex(cardsEl, y);
+  // 同じ列で、位置が変わらないなら何もしない
+  const fromColumn = currentBoard.columns.find((c) => c.cards.some((k) => k.id === id));
+  if (fromColumn && fromColumn.id === toColumn.id && fromColumn.cards.findIndex((k) => k.id === id) === index) return;
+  runAction(() => api.moveCard(id, { columnId: toColumn.id, index }), reloadCurrent);
 }
 
 async function loadBoard(id) {
