@@ -40,7 +40,7 @@
 - 起動は必ずスクリプトを使う（競合の解消まで自動で行う）。`./gradlew bootRun` や `docker compose up` を直接実行しない。
   - `scripts/start-backend.sh dev`：DB起動 → 8080 を空ける → テストデータ付きで起動（フォアグラウンド。Claude は `run_in_background` で実行）
   - `scripts/start-db.sh`：DBのみ起動 / `scripts/free-port.sh <port>`：指定ポートを空ける
-- 強制する仕組み: `.claude/hooks/block-port-override.sh`（PreToolUse hook。ポート変更・直接起動をブロック）と、スキル `fixed-ports`（`.claude/skills/fixed-ports/`）。
+- 強制する仕組み: `.claude/hooks/block-port-override.sh`（PreToolUse hook。ポート変更・直接起動をブロック）と、スキル `fixed-ports`（`.claude/skills/fixed-ports/`。skill-creator で作成。サーバーの起動・動作確認のときは、このスキルの手順に従う。評価ケースは `evals/`）。
 - 動作確認で自分が起動したサーバーは、確認後に PID を指定して停止する。
 
 # フォルダ構成

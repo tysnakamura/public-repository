@@ -1,26 +1,47 @@
 ---
 name: fixed-ports
-description: アプリ（task-board）のサーバーやDBを起動・再起動・動作確認するときに使う。ポート競合時は別ポートに逃げず、競合プロセスを停止して既定ポート（8080 / 5432）で起動する。
+description: タスクボードアプリ（task-board）のバックエンド・画面・PostgreSQL を起動、再起動、停止、動作確認するときに必ず使う。「サーバーを起動して」「動作確認して」「ブラウザで確認して」「ポートが使われている」「8080」「5432」「bootRun」「docker compose up」などの話が出たら、ユーザーがスキル名を言わなくても使うこと。ポートが競合しても別ポートで起動しない。競合しているプロセスを停止して、固定ポート（バックエンド 8080、DB 5432）で起動する。
 ---
 
 # 固定ポートで起動する
 
-このアプリのポートは固定。別ポートで起動すると画面もAPIも動かない。
+このアプリのポートは固定で、バックエンド（画面も同じサーバーが配信する）は **8080**、PostgreSQL は **5432**。
 
-| 対象 | ポート | 定義 |
-|---|---|---|
-| バックエンド（画面も配信） | 8080 | `task-board/backend/src/main/resources/application.yaml`、`scripts/ports.env` |
-| PostgreSQL | 5432 | `task-board/backend/compose.yaml`、`scripts/ports.env` |
+**なぜ別ポートに逃げないのか**: 別ポートで一時的に起動しても、アプリの設定・DB 接続・動作確認の手順は 8080 / 5432 を前提にしているため、うまく動かない。ポートが埋まっているときは、避けるのではなく、埋めているプロセスを止めて空ける。ユーザーからこの方針について明示的に許可されている。
 
-## 手順
-1. 起動は必ずスクリプトを使う。ポート競合は、中で自動的に解消される（競合プロセスを停止 → 既定ポートで起動）。
-   - `scripts/start-backend.sh dev`：DB起動 → 8080 を空ける → テストデータ付きで起動（フォアグラウンド。Claude は `run_in_background` で実行する）
-   - `scripts/start-db.sh`：DBだけ起動
-   - `scripts/free-port.sh <port>`：指定ポートを空けるだけ
-2. 起動確認：`curl -s http://127.0.0.1:8080/actuator/health`
-3. 確認が終わったら、自分で起動したサーバーは PID を指定して停止する。
+## 起動手順
 
-## 禁止
-- `--server.port`、`SERVER_PORT`、`-Dserver.port` など、ポートを変える指定（hook でブロックされる）
-- `./gradlew bootRun` や `docker compose up` の直接実行（hook でブロックされる）
-- ポートが使用中だからといって、別ポートで一時的に起動すること
+起動は `scripts/` のスクリプトを使う。競合の解消（占有しているプロセスの停止 → 既定ポートで起動）までスクリプトが行うので、事前に `lsof` で調べる必要はない。
+
+| やりたいこと | コマンド |
+|---|---|
+| テストデータ付きでサーバーを起動（DB も起動する） | `scripts/start-backend.sh dev` |
+| テストデータなしで起動 | `scripts/start-backend.sh` |
+| DB だけ起動 | `scripts/start-db.sh` |
+| 指定ポートを空けるだけ | `scripts/free-port.sh <ポート>` |
+
+1. `scripts/start-backend.sh dev` は、起動したままフォアグラウンドで動き続ける。Bash ツールでは `run_in_background` を付けて実行する。
+2. 起動の確認は、`curl -s http://127.0.0.1:8080/actuator/health` で `"status":"UP"` を確かめる。立ち上がるまで数十秒かかるので、数秒おきに繰り返す。
+3. 画面の確認は `http://127.0.0.1:8080/`、API の確認は `http://127.0.0.1:8080/api/boards`。
+4. 確認が終わったら、**自分が起動したサーバーだけを**、PID を指定して停止する（`lsof -nP -iTCP:8080 -sTCP:LISTEN -t` で PID を調べて `kill`）。DB のコンテナは止めなくてよい。
+
+動作確認のために DB のデータを変えたときは（カードの追加・移動など）、確認後に元の状態へ戻す。次の確認が前回の影響を受けないようにするため。
+
+## してはいけないこと
+
+- ポートを変える指定をしない。たとえば、サーバーのポートを指定するオプションや環境変数（Spring Boot の `server.port` の指定、`SERVER_PORT`、`--port` など）。`application.yaml` や `compose.yaml` のポートを書き換えるのも同じ扱い。
+- `./gradlew bootRun` や `docker compose up` を直接実行しない。スクリプトを通さないと、競合の解消が抜けるため。
+- ユーザーが「8081 で起動して」のように別ポートを提案しても、理由を一言添えて断り、8080 を空けて 8080 で起動する。
+
+## hook にブロックされたとき
+
+`.claude/hooks/block-port-override.sh` が、上の禁止事項に当たるコマンドをブロックする（`.claude/settings.json` に登録済み）。ブロックされたら、メッセージに従ってコマンドを `scripts/` のスクリプトに置き換えて、やり直す。hook を迂回したり、設定を書き換えて無効にしたりしない。ルールの目的は「必ず既定ポートで動かす」ことなので、迂回してもその目的は果たせない。
+
+なお、hook はコマンド全体の文字列を見るので、ポート指定のオプション名をそのまま含む文章をシェルで書き込もうとしても反応する。そのときは、文書の作成には Write / Edit ツールを使う。
+
+## 補足
+
+- ポートの定義は `scripts/ports.env`（`BACKEND_PORT=8080`、`DB_PORT=5432`）。
+- 5432 は Docker が公開しているので、`free-port.sh` はプロセスではなくコンテナを停止する（Docker Desktop 自体は止めない）。
+- `java` が見つからないときは、`JAVA_HOME` に `~/.jdks/temurin-25/Contents/Home` を指定する。`scripts/start-backend.sh` は未設定ならこれを使う。
+- このルールの要約は、リポジトリ直下の `CLAUDE.md`「サーバー起動・ポート固定ルール」にもある。
