@@ -84,4 +84,9 @@ class BoardReadApiTests {
 				.andExpect(jsonPath("$.error").exists());
 	}
 
+	@Test
+	void 存在しないパスは500ではなく404() throws Exception {
+		mvc.perform(get("/no-such-file.ico")).andExpect(status().isNotFound());
+	}
+
 }

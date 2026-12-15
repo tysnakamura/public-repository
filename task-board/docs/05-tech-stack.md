@@ -147,7 +147,7 @@ docker compose exec postgres psql -U taskboard -d taskboard -c '\dt'   # boards 
 2. DB：`V1__init.sql` を書き、Flyway でテーブルを作る。SQLで直接動作を確認する
 3. サーバー：ボード・列・カードのAPI（検証とトランザクションを含む）。画面なしで、curl とテストで動作を確認する
 4. 画面の骨組み：`frontend/` に、列とカードの静的な見た目を作る（`prototype/` を元にする）（完了。読み取り表示と合わせて実装済み）
-5. 画面とAPIの接続：ボードの表示（完了。`GET /api/boards`・`/api/boards/{id}` の結果を描画、エラーバー表示）、カードの追加・編集・削除（未実装）
+5. 画面とAPIの接続：ボードの表示（完了。`GET /api/boards`・`/api/boards/{id}` の結果を描画、エラーバー表示）、カードの追加・編集・削除（完了。`POST /api/columns/{id}/cards`・`PATCH /api/cards/{id}`・`DELETE /api/cards/{id}` と、画面のカードダイアログ）
 6. ボード・列の管理（作成・切替・名前変更・削除）
 7. ドラッグ&ドロップ（列間移動 → 同列内の並び替え）
 8. 優先度・期限の表示（期限切れの強調）、表示の並び順（F-19）

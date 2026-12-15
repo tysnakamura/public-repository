@@ -119,6 +119,8 @@ flowchart LR
 
 `description` と `dueDate` は省略可。`priority` を省略すると `medium`。
 
+**PATCH /api/cards/:id** は、`title` `description` `dueDate` を送られた値で置き換える（`description` を省略すると空、`dueDate` を省略または `null` にすると期限なし）。`priority` を省略すると現在の値のまま。検証は追加と同じ。
+
 **POST /api/cards/:id/move**（リクエスト）
 
 ```json

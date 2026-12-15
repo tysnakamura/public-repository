@@ -16,6 +16,34 @@
 
   <main id="board" aria-label="ボード"></main>
 
+  <!-- カードダイアログ（追加・編集） -->
+  <dialog id="card-dialog">
+    <form id="card-form" novalidate>
+      <h2 id="card-dialog-title">カードを追加</h2>
+      <label for="c-title">タイトル（必須・50文字まで）</label>
+      <input id="c-title" type="text" maxlength="50" autocomplete="off">
+      <p class="error" id="c-title-err"></p>
+      <label for="c-desc">説明文（500文字まで）</label>
+      <textarea id="c-desc" rows="4" maxlength="500"></textarea>
+      <p class="error" id="c-desc-err"></p>
+      <label for="c-priority">優先度</label>
+      <select id="c-priority">
+        <option value="high">高</option>
+        <option value="medium" selected>中</option>
+        <option value="low">低</option>
+      </select>
+      <label for="c-due">期限（任意）</label>
+      <input id="c-due" type="date">
+      <p class="error" id="c-due-err"></p>
+      <p class="error" id="c-form-err"></p>
+      <div class="actions">
+        <button type="button" id="c-delete" class="danger left">削除</button>
+        <button type="button" id="c-cancel">キャンセル</button>
+        <button type="submit" id="c-save" class="primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
   <script src="api.js"></script>
   <script src="app.js"></script>
 </body>
