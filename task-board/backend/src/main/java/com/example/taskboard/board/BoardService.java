@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.taskboard.common.ConflictException;
+import com.example.taskboard.common.InvalidRequestException;
 import com.example.taskboard.common.NotFoundException;
 
 @Service
@@ -13,6 +14,7 @@ import com.example.taskboard.common.NotFoundException;
 class BoardService {
 
 	static final String DEFAULT_BOARD_NAME = "マイボード";
+	static final int MAX_KEYWORD_LENGTH = 100;
 
 	private final BoardRepository repository;
 
@@ -25,7 +27,16 @@ class BoardService {
 	}
 
 	BoardDetail getBoard(long id) {
-		return repository.findDetail(id)
+		return getBoard(id, null);
+	}
+
+	/** keyword（前後の空白を除く）があれば、タイトルか説明文に含むカードだけを返す。空白のみなら絞り込まない。 */
+	BoardDetail getBoard(long id, String keyword) {
+		String k = keyword == null ? null : keyword.strip();
+		if (k != null && k.length() > MAX_KEYWORD_LENGTH) {
+			throw new InvalidRequestException("検索語は" + MAX_KEYWORD_LENGTH + "文字以内で入力してください");
+		}
+		return repository.findDetail(id, k == null || k.isEmpty() ? null : k)
 				.orElseThrow(() -> new NotFoundException("ボードが見つかりません: " + id));
 	}
 

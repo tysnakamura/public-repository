@@ -71,7 +71,7 @@ flowchart LR
 |---|---|---|---|
 | GET | /api/boards | ボード一覧（id, name）を作成順に返す | F-12 |
 | POST | /api/boards | ボード作成。既定の3列も同時に作る（トランザクション） | F-11 |
-| GET | /api/boards/:id | ボードと、列、カードをまとめて返す | F-01 |
+| GET | /api/boards/:id | ボードと、列、カードをまとめて返す。`?q=キーワード` を付けると、タイトルか説明文に含むカードだけを返す（検索） | F-01, F-20 |
 | PATCH | /api/boards/:id | ボード名の変更 | F-13 |
 | DELETE | /api/boards/:id | ボードの削除（列・カードも消える）。最後の1つは409 | F-14 |
 | POST | /api/boards/:id/columns | 列の追加（右端へ）。8列を超えると409 | F-15 |
@@ -118,6 +118,8 @@ flowchart LR
 ```
 
 `description` と `dueDate` は省略可。`priority` を省略すると `medium`。
+
+**GET /api/boards/:id?q=キーワード**（検索）は、カードのタイトルまたは説明文にキーワードを含むものだけを、列ごとに `position` 昇順で返す。列は全て返す（該当なしの列は `cards` が空）。大文字小文字を区別しない部分一致で、`%` `_` は文字として扱う。前後の空白は無視し、空白のみなら絞り込まない。100文字を超えると 400。画面は、この応答をそのままボード画面に描画する。
 
 **PATCH /api/cards/:id** は、`title` `description` `dueDate` を送られた値で置き換える（`description` を省略すると空、`dueDate` を省略または `null` にすると期限なし）。`priority` を省略すると現在の値のまま。検証は追加と同じ。
 

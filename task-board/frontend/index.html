@@ -15,6 +15,10 @@
     <button type="button" id="board-new">新規ボード</button>
     <button type="button" id="board-rename">名前変更</button>
     <button type="button" id="board-delete" class="danger">削除</button>
+    <form id="search-form" class="search" role="search">
+      <input id="search-input" type="text" maxlength="100" placeholder="カードを検索（タイトル・説明文）" aria-label="カードを検索" autocomplete="off">
+      <button type="button" id="search-clear" hidden>クリア</button>
+    </form>
     <label class="sort-label">並び順
       <select id="sort-select">
         <option value="manual">手動</option>
@@ -23,6 +27,8 @@
       </select>
     </label>
   </header>
+
+  <p id="search-status" class="search-status" hidden></p>
 
   <main id="board" aria-label="ボード"></main>
 

@@ -153,7 +153,11 @@ docker compose exec postgres psql -U taskboard -d taskboard -c '\dt'   # boards 
 8. 優先度・期限の表示（期限切れの強調）、表示の並び順（F-19）
 9. 受け入れ基準でテスト（異常系を含む）
 
-## 8. ポートの固定
+## 8. 追加機能
+
+- カード検索（F-20）：`GET /api/boards/{id}?q=...` と、ヘッダーの検索ボックス。検索結果もボード画面として表示する。
+
+## 9. ポートの固定
 
 - ポートは固定（バックエンド 8080、PostgreSQL 5432）。競合時は別ポートに逃げず、使用中のプロセスを停止して既定ポートで起動する（`scripts/free-port.sh`）。
 - 起動は `scripts/start-backend.sh` / `scripts/start-db.sh` を使う。直接起動やポート変更は、`.claude/hooks/block-port-override.sh` が Claude Code 上でブロックする。

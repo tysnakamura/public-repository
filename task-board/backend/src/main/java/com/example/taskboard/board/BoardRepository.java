@@ -27,6 +27,14 @@ class BoardRepository {
 	}
 
 	Optional<BoardDetail> findDetail(long id) {
+		return findDetail(id, null);
+	}
+
+	/**
+	 * ボードと列、カードを返す。keyword があれば、カードはタイトルか説明文に keyword を含むものだけ
+	 * （大文字小文字を区別しない部分一致）。列は全て返す。
+	 */
+	Optional<BoardDetail> findDetail(long id, String keyword) {
 		Optional<BoardSummary> board = jdbc.sql("SELECT id, name FROM boards WHERE id = :id")
 				.param("id", id)
 				.query((rs, n) -> new BoardSummary(rs.getLong("id"), rs.getString("name")))
@@ -37,15 +45,20 @@ class BoardRepository {
 
 		// 列ごとのカードを、列IDをキーにまとめる（position 昇順）
 		Map<Long, List<BoardDetail.CardView>> cardsByColumn = new LinkedHashMap<>();
-		jdbc.sql("""
+		String keywordCondition = keyword == null ? ""
+				: " AND (c.title ILIKE :pattern OR c.description ILIKE :pattern)";
+		var cardQuery = jdbc.sql("""
 				SELECT c.id, c.column_id, c.title, c.description, c.priority, c.due_date,
 				       c.position, c.created_at, c.updated_at
 				FROM cards c
 				JOIN columns col ON col.id = c.column_id
 				WHERE col.board_id = :boardId
-				ORDER BY c.column_id, c.position, c.id
-				""")
-				.param("boardId", id)
+				""" + keywordCondition + " ORDER BY c.column_id, c.position, c.id")
+				.param("boardId", id);
+		if (keyword != null) {
+			cardQuery = cardQuery.param("pattern", "%" + escapeLike(keyword) + "%");
+		}
+		cardQuery
 				.query((rs, n) -> {
 					cardsByColumn.computeIfAbsent(rs.getLong("column_id"), k -> new ArrayList<>())
 							.add(new BoardDetail.CardView(
@@ -101,6 +114,11 @@ class BoardRepository {
 
 	long count() {
 		return jdbc.sql("SELECT count(*) FROM boards").query(Long.class).single();
+	}
+
+	/** LIKE の特殊文字（\\ % _）を、文字そのものとして扱うためにエスケープする。 */
+	private static String escapeLike(String s) {
+		return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
 	}
 
 }

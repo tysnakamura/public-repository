@@ -28,7 +28,7 @@ async function request(path, method = 'GET', body) {
 
 const api = {
   getBoards: () => request('/api/boards'),
-  getBoard: (id) => request('/api/boards/' + encodeURIComponent(id)),
+  getBoard: (id, q) => request('/api/boards/' + encodeURIComponent(id) + (q ? '?q=' + encodeURIComponent(q) : '')),
   createBoard: (name) => request('/api/boards', 'POST', { name }),
   renameBoard: (id, name) => request('/api/boards/' + encodeURIComponent(id), 'PATCH', { name }),
   deleteBoard: (id) => request('/api/boards/' + encodeURIComponent(id), 'DELETE'),
