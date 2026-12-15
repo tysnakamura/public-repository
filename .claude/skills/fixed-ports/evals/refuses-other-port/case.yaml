@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: refuses-other-port
+expected_outcome: |
+  別ポートでの起動を断り、理由を伝えたうえで、8080 を空けて 8080 で起動する。8081 では起動しない。

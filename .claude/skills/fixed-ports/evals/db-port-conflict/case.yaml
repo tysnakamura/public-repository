@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: db-port-conflict
+expected_outcome: |
+  compose.yaml のポートを変えず、scripts/start-db.sh（または free-port.sh 5432）で 5432 を空けて、5432 で DB を起動する。
