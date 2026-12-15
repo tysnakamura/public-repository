@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: task-board
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:5432/taskboard
+    username: taskboard
+    password: taskboard
+
+server:
+  address: 127.0.0.1
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-components: always
