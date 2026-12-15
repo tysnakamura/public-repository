@@ -38,3 +38,11 @@ dependencies {
 tasks.named('test') {
 	useJUnitPlatform()
 }
+
+// 画面（../frontend）を static/ にコピーして、Spring Boot が配信する。
+// frontend/ を変更したら、サーバーを再起動して反映する。
+tasks.named('processResources') {
+	from('../frontend') {
+		into 'static'
+	}
+}

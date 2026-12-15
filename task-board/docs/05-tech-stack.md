@@ -54,7 +54,7 @@ flowchart LR
     SV -- "SQL（JDBC）<br/>127.0.0.1:5432" --> DB
 ```
 
-- サーバーは、画面のファイル（HTML / CSS / JS）の配信と、REST API の提供を両方行う。画面のファイルは `src/main/resources/static/` に置く。
+- サーバーは、画面のファイル（HTML / CSS / JS）の配信と、REST API の提供を両方行う。画面のファイルは `frontend/` に置く（Gradle がビルド時に `static/` へコピーして配信する）。
 - サーバーは `server.address=127.0.0.1` で、自分のPCからの接続だけを受け付ける（N-08）。
 - DBのポートも `127.0.0.1:5432` にだけ公開する（`compose.yaml` で `127.0.0.1:5432:5432` と指定）。
 - 接続情報（ユーザー名・パスワード）は開発用の値とし、`application.yaml` と `compose.yaml` に書く。本番用ではないため、Gitに含めてよい。
@@ -79,40 +79,42 @@ flowchart LR
 
 ```
 task-board/
-├── build.gradle / settings.gradle  ビルド設定
-├── gradlew / gradlew.bat / gradle/ Gradle Wrapper
-├── compose.yaml                    PostgreSQL の起動定義
-├── src/
-│   ├── main/
-│   │   ├── java/com/example/taskboard/
-│   │   │   ├── TaskBoardApplication.java   起動クラス
-│   │   │   ├── board/                      ボード（Controller / Service / Repository / DTO）
-│   │   │   ├── column/                     列
-│   │   │   ├── card/                       カード
-│   │   │   └── common/                     例外・エラー応答の共通処理
-│   │   └── resources/
-│   │       ├── application.yaml            接続情報・待ち受け設定
-│   │       ├── db/migration/
-│   │       │   └── V1__init.sql            テーブル定義（Flyway）
-│   │       └── static/                     ブラウザへ配信するファイル
-│   │           ├── index.html              画面の骨組み
-│   │           ├── style.css               見た目
-│   │           ├── api.js                  サーバーとの通信（fetch）
-│   │           └── app.js                  状態管理・描画・イベント
-│   └── test/java/com/example/taskboard/    テスト（Testcontainers）
+├── backend/                        バックエンド（Gradle コマンドはここで実行）
+│   ├── build.gradle / settings.gradle  ビルド設定（frontend/ を static/ にコピーする設定を含む）
+│   ├── gradlew / gradlew.bat / gradle/ Gradle Wrapper
+│   ├── compose.yaml                PostgreSQL の起動定義
+│   └── src/
+│       ├── main/
+│       │   ├── java/com/example/taskboard/
+│       │   │   ├── TaskBoardApplication.java   起動クラス
+│       │   │   ├── board/                      ボード（Controller / Service / Repository / DTO）
+│       │   │   ├── column/                     列
+│       │   │   ├── card/                       カード
+│       │   │   └── common/                     例外・エラー応答の共通処理
+│       │   └── resources/
+│       │       ├── application.yaml            接続情報・待ち受け設定
+│       │       └── db/migration/
+│       │           └── V1__init.sql            テーブル定義（Flyway）
+│       └── test/java/com/example/taskboard/    テスト（Testcontainers）
+├── frontend/                       画面（ビルド時に static/ へコピーされ、Spring Boot が配信）
+│   ├── index.html                  画面の骨組み
+│   ├── style.css                   見た目
+│   ├── api.js                      サーバーとの通信（fetch）
+│   └── app.js                      状態管理・描画・イベント
 ├── prototype/                      画面プロトタイプ（設計用。本実装とは別）
 └── docs/                           設計文書（本書を含む）
+
+（リポジトリ直下の scripts/ に、固定ポートで起動するスクリプトがある）
 ```
 
-- 要件 N-05 に従い、画面（`static/`）とサーバー（Java）を別のフォルダに分ける。
+- 要件 N-05 に従い、画面（`frontend/`）とサーバー（`backend/`）を別のフォルダに分ける。
 - パッケージ名 `com.example.taskboard` は仮。プロジェクト作成時に決める。
-- 現在のルート直下の `index.html` / `style.css` / `app.js`（localStorage版）は、`static/` へ移して作り直す。
+- 旧ルート直下の localStorage 版 `index.html` / `style.css` / `app.js` は削除済み（`frontend/` に作り直した）。
 
 ## 6. 起動方法（目標の姿）
 
 ```
-docker compose up -d      # PostgreSQL を起動
-./gradlew bootRun         # サーバーを起動（Flyway がテーブルを作る）
+scripts/start-backend.sh  # PostgreSQL の起動 → 8080 を空ける → サーバー起動（Flyway がテーブルを作る）
 ```
 
 ブラウザで `http://127.0.0.1:8080` を開く。これでコマンド2つ（N-13）。
@@ -120,7 +122,7 @@ docker compose up -d      # PostgreSQL を起動
 ### テストデータ付きで起動して、読み取りAPIを確認する
 
 ```
-./gradlew bootRun --args='--spring.profiles.active=dev'   # dev: テストデータ（db/dev/V1000__dev_test_data.sql）を投入して起動
+scripts/start-backend.sh dev   # dev: テストデータ（db/dev/V1000__dev_test_data.sql）を投入して起動
 curl http://127.0.0.1:8080/api/boards                      # ボード一覧
 curl http://127.0.0.1:8080/api/boards/{id}                 # 列・カードを含むボード（{id} は一覧で確認）
 ```
@@ -144,9 +146,14 @@ docker compose exec postgres psql -U taskboard -d taskboard -c '\dt'   # boards 
 1. 土台：Spring Initializr でプロジェクトを作成し、サーバーが起動することを確認する（完了。DBの自動構成は暫定で除外中）。続けて、`compose.yaml` で PostgreSQL を起動してDBに接続できることを確認する
 2. DB：`V1__init.sql` を書き、Flyway でテーブルを作る。SQLで直接動作を確認する
 3. サーバー：ボード・列・カードのAPI（検証とトランザクションを含む）。画面なしで、curl とテストで動作を確認する
-4. 画面の骨組み：`static/` に、列とカードの静的な見た目を作る（`prototype/` を元にする）（完了。読み取り表示と合わせて実装済み）
+4. 画面の骨組み：`frontend/` に、列とカードの静的な見た目を作る（`prototype/` を元にする）（完了。読み取り表示と合わせて実装済み）
 5. 画面とAPIの接続：ボードの表示（完了。`GET /api/boards`・`/api/boards/{id}` の結果を描画、エラーバー表示）、カードの追加・編集・削除（未実装）
 6. ボード・列の管理（作成・切替・名前変更・削除）
 7. ドラッグ&ドロップ（列間移動 → 同列内の並び替え）
 8. 優先度・期限の表示（期限切れの強調）、表示の並び順（F-19）
 9. 受け入れ基準でテスト（異常系を含む）
+
+## 8. ポートの固定
+
+- ポートは固定（バックエンド 8080、PostgreSQL 5432）。競合時は別ポートに逃げず、使用中のプロセスを停止して既定ポートで起動する（`scripts/free-port.sh`）。
+- 起動は `scripts/start-backend.sh` / `scripts/start-db.sh` を使う。直接起動やポート変更は、`.claude/hooks/block-port-override.sh` が Claude Code 上でブロックする。

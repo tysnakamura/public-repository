@@ -32,3 +32,19 @@
 
 ## 6. 迷ったら
 - 上記のどれかに当てはまらない・例外が必要だと感じたら、実行前にユーザーへ確認する。ルールを黙って破らない。
+
+# サーバー起動・ポート固定ルール（必ず守ること）
+
+- このアプリのポートは固定: **バックエンド（画面も配信）は 8080、PostgreSQL は 5432**（`scripts/ports.env`）。別ポートで起動すると画面もAPIも動かないため、**一時的にでも別ポートで起動しない**（`--server.port`、`SERVER_PORT` 等は禁止）。
+- ポートが競合したら、**必ずそのポートを使っているプロセスを停止して**、既定ポートで起動する。
+- 起動は必ずスクリプトを使う（競合の解消まで自動で行う）。`./gradlew bootRun` や `docker compose up` を直接実行しない。
+  - `scripts/start-backend.sh dev`：DB起動 → 8080 を空ける → テストデータ付きで起動（フォアグラウンド。Claude は `run_in_background` で実行）
+  - `scripts/start-db.sh`：DBのみ起動 / `scripts/free-port.sh <port>`：指定ポートを空ける
+- 強制する仕組み: `.claude/hooks/block-port-override.sh`（PreToolUse hook。ポート変更・直接起動をブロック）と、スキル `fixed-ports`（`.claude/skills/fixed-ports/`）。
+- 動作確認で自分が起動したサーバーは、確認後に PID を指定して停止する。
+
+# フォルダ構成
+
+- `task-board/backend/`：Spring Boot（Java・Gradle・`compose.yaml`・テスト）。Gradle コマンドはここで実行する。
+- `task-board/frontend/`：画面（HTML / CSS / JS、フレームワークなし）。Gradle が `static/` にコピーして配信するので、変更したらサーバーを再起動する。
+- `task-board/docs/`：設計書、`task-board/prototype/`：画面プロトタイプ（設計用）、`scripts/`：起動スクリプト。

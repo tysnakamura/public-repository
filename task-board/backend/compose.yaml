@@ -1,3 +1,6 @@
+# フォルダ名が変わってもコンテナ・ボリュームを引き継ぐため、プロジェクト名を固定する
+name: task-board
+
 services:
   postgres:
     image: postgres:17
