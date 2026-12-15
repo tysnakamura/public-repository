@@ -2,10 +2,12 @@
 // 状態管理・描画・カード・ボード・列の追加／変更／削除。更新後は必ずサーバーから取り直して描画する。
 
 const PRIORITY_LABEL = { high: '高', medium: '中', low: '低' };
+const PRIORITY_RANK = { high: 0, medium: 1, low: 2 };
 
 // 保持する状態は2つだけ
 let boards = [];        // ボード一覧 [{id, name}]
 let currentBoard = null; // 選択中のボード（列・カードを含む）
+let sortMode = 'manual'; // 表示順（manual / priority / due）。表示だけの状態で、保存しない
 let drag = null;         // ドラッグ中のカード { id }（表示だけの状態）
 let openMenuId = null;   // 開いている列メニューの列ID（表示だけの状態）
 const MAX_COLUMNS = 8;
@@ -41,6 +43,17 @@ function today() {
   const d = new Date();
   const p = (n) => String(n).padStart(2, '0');
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+}
+
+// 描画の直前に並べ替える（元の配列と position は変えない）。同順位は position の順（API が position 順に返し、sort は安定）
+function sortedCards(cards) {
+  const list = cards.slice();
+  if (sortMode === 'priority') {
+    list.sort((a, b) => (PRIORITY_RANK[a.priority] ?? 9) - (PRIORITY_RANK[b.priority] ?? 9));
+  } else if (sortMode === 'due') {
+    list.sort((a, b) => (a.dueDate || '9999-99-99').localeCompare(b.dueDate || '9999-99-99')); // 期限なしは最後
+  }
+  return list;
 }
 
 function isOverdue(card, column) {
@@ -87,7 +100,7 @@ function renderColumn(col) {
         ])
       : null,
   ]);
-  const cards = el('div', { class: 'cards' }, col.cards.map((c) => renderCard(c, col)));
+  const cards = el('div', { class: 'cards' }, sortedCards(col.cards).map((c) => renderCard(c, col)));
   const add = el('button', { type: 'button', class: 'add-card', text: '+ カード追加',
     onclick: () => openCardDialog(col) });
   const section = el('section', { class: 'column', 'data-id': col.id }, [head, cards, add]);
@@ -148,10 +161,17 @@ function dropIndex(cardsEl, y) {
 
 function dropCard(toColumn, cardsEl, y) {
   const id = drag.id;
+  const fromColumn = currentBoard.columns.find((c) => c.cards.some((k) => k.id === id));
+  const sameColumn = fromColumn && fromColumn.id === toColumn.id;
+  // 「手動」以外のときは、同じ列の中の入れ替えはしない。別の列へは、位置を指定せず末尾へ移す
+  if (sortMode !== 'manual') {
+    if (sameColumn) return;
+    runAction(() => api.moveCard(id, { columnId: toColumn.id }), reloadCurrent);
+    return;
+  }
   const index = dropIndex(cardsEl, y);
   // 同じ列で、位置が変わらないなら何もしない
-  const fromColumn = currentBoard.columns.find((c) => c.cards.some((k) => k.id === id));
-  if (fromColumn && fromColumn.id === toColumn.id && fromColumn.cards.findIndex((k) => k.id === id) === index) return;
+  if (sameColumn && fromColumn.cards.findIndex((k) => k.id === id) === index) return;
   runAction(() => api.moveCard(id, { columnId: toColumn.id, index }), reloadCurrent);
 }
 
@@ -343,5 +363,6 @@ async function init() {
   else render();
 }
 
+$('#sort-select').addEventListener('change', (e) => { sortMode = e.target.value; render(); });
 $('#board-select').addEventListener('change', (e) => loadBoard(e.target.value));
 init();

@@ -15,6 +15,13 @@
     <button type="button" id="board-new">新規ボード</button>
     <button type="button" id="board-rename">名前変更</button>
     <button type="button" id="board-delete" class="danger">削除</button>
+    <label class="sort-label">並び順
+      <select id="sort-select">
+        <option value="manual">手動</option>
+        <option value="priority">優先度順（高→低）</option>
+        <option value="due">期限順（近い順）</option>
+      </select>
+    </label>
   </header>
 
   <main id="board" aria-label="ボード"></main>
