@@ -8,7 +8,7 @@ const PRIORITY_RANK = { high: 0, medium: 1, low: 2 };
 let boards = [];        // ボード一覧 [{id, name}]
 let currentBoard = null; // 選択中のボード（列・カードを含む）
 let sortMode = 'manual'; // 表示順（manual / priority / due）。表示だけの状態で、保存しない
-let drag = null;         // ドラッグ中のカード { id }（表示だけの状態）
+let drag = null;         // ドラッグ中のもの { type: 'card' | 'column', id }（表示だけの状態。カードと列を区別する）
 let openMenuId = null;   // 開いている列メニューの列ID（表示だけの状態）
 const MAX_COLUMNS = 8;
 
@@ -85,7 +85,7 @@ function render() {
 }
 
 function renderColumn(col) {
-  const head = el('div', { class: 'column-head' }, [
+  const head = el('div', { class: 'column-head', draggable: 'true' }, [
     el('h2', {}, [
       document.createTextNode(col.name + ' '),
       el('span', { class: 'count', text: '(' + col.cards.length + ')' }),
@@ -105,20 +105,31 @@ function renderColumn(col) {
     onclick: () => openCardDialog(col) });
   const section = el('section', { class: 'column', 'data-id': col.id }, [head, cards, add]);
 
+  // 列見出しのドラッグ（列の並び替え）
+  head.addEventListener('dragstart', (e) => {
+    drag = { type: 'column', id: col.id };
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', String(col.id));
+    setTimeout(() => section.classList.add('col-dragging'), 0);
+  });
+  head.addEventListener('dragend', endDrag);
+
   // ドロップ先。ドラッグ中は移動先の列を点線で強調する
   section.addEventListener('dragover', (e) => {
     if (!drag) return;
+    if (drag.type === 'column' && drag.id === col.id) return; // 自分自身の上には置けない
     e.preventDefault();
-    section.classList.add('drop-target');
+    section.classList.add(drag.type === 'card' ? 'drop-target' : 'col-over');
   });
   section.addEventListener('dragleave', (e) => {
-    if (!section.contains(e.relatedTarget)) section.classList.remove('drop-target');
+    if (!section.contains(e.relatedTarget)) section.classList.remove('drop-target', 'col-over');
   });
   section.addEventListener('drop', (e) => {
     if (!drag) return;
     e.preventDefault();
-    section.classList.remove('drop-target');
-    dropCard(col, cards, e.clientY);
+    section.classList.remove('drop-target', 'col-over');
+    if (drag.type === 'card') dropCard(col, cards, e.clientY);
+    else dropColumn(col, section, e.clientX);
   });
   return section;
 }
@@ -139,16 +150,30 @@ function renderCard(card, col) {
       : null,
   ]);
   node.addEventListener('dragstart', (e) => {
-    drag = { id: card.id };
+    drag = { type: 'card', id: card.id };
     e.dataTransfer.effectAllowed = 'move';
     e.dataTransfer.setData('text/plain', String(card.id));
     setTimeout(() => node.classList.add('dragging'), 0); // すぐに付けるとドラッグ画像まで薄くなる
   });
-  node.addEventListener('dragend', () => {
-    drag = null;
-    document.querySelectorAll('.dragging, .drop-target').forEach((n) => n.classList.remove('dragging', 'drop-target'));
-  });
+  node.addEventListener('dragend', endDrag);
   return node;
+}
+
+function endDrag() {
+  drag = null;
+  document.querySelectorAll('.dragging, .drop-target, .col-dragging, .col-over')
+    .forEach((n) => n.classList.remove('dragging', 'drop-target', 'col-dragging', 'col-over'));
+}
+
+// ---- 列の並び替え ----
+// ドロップ先の列の左半分なら手前、右半分なら後ろに入れる
+function dropColumn(toColumn, sectionEl, x) {
+  const ids = currentBoard.columns.map((c) => c.id).filter((id) => id !== drag.id);
+  const r = sectionEl.getBoundingClientRect();
+  const at = ids.indexOf(toColumn.id) + (x < r.left + r.width / 2 ? 0 : 1);
+  ids.splice(at, 0, drag.id);
+  if (ids.every((id, i) => id === currentBoard.columns[i].id)) return; // 順番が変わらない
+  runAction(() => api.reorderColumns(currentBoard.id, ids), reloadCurrent);
 }
 
 // ---- カードの移動・並び替え（HTML5 Drag and Drop） ----

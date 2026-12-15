@@ -19,7 +19,7 @@ button.danger { color: #b42318; border-color: #e3b1ab; }
 
 .column { flex: 0 0 260px; background: #e4e8ee; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 8px; border: 2px solid transparent; }
 .column.drop-target { border: 2px dashed #2b6cb0; background: #dbe7f5; }
-.column-head { display: flex; align-items: center; gap: 6px; padding: 2px 4px; position: relative; }
+.column-head { cursor: grab; display: flex; align-items: center; gap: 6px; padding: 2px 4px; position: relative; }
 .column-head h2 { font-size: 14px; margin: 0; flex: 1; }
 .column-head .count { color: #555; font-weight: normal; }
 .column-head .done-badge { font-size: 11px; background: #d4edda; color: #1d5a2c; padding: 1px 6px; border-radius: 10px; margin-left: 4px; font-weight: normal; }
@@ -55,3 +55,5 @@ dialog label.check { display: flex; gap: 6px; align-items: center; }
 .add-column { flex: 0 0 160px; }
 .sort-label { margin-left: auto; font-size: 13px; color: #444; display: flex; align-items: center; gap: 6px; }
 .sort-label select { min-width: 150px; padding: 6px 8px; border: 1px solid #c4c9d2; border-radius: 6px; }
+.column.col-dragging { opacity: .4; }
+.column.col-over { border: 2px dashed #2b6cb0; }
