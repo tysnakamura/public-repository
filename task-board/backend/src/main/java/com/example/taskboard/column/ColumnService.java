@@ -1,10 +1,14 @@
 package com.example.taskboard.column;
 
+import java.util.HashSet;
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.taskboard.board.BoardDetail.ColumnView;
 import com.example.taskboard.common.ConflictException;
+import com.example.taskboard.common.InvalidRequestException;
 import com.example.taskboard.common.NotFoundException;
 
 @Service
@@ -29,6 +33,22 @@ class ColumnService {
 		}
 		long id = repository.insert(boardId, r.name(), Boolean.TRUE.equals(r.isDone()));
 		return repository.findById(id).orElseThrow();
+	}
+
+	/** columnIds は、ボードの全列を1回ずつ含んでいなければならない。position を並び順の連番にする。 */
+	List<ColumnView> reorder(long boardId, List<Long> columnIds) {
+		if (!repository.boardExists(boardId)) {
+			throw new NotFoundException("ボードが見つかりません: " + boardId);
+		}
+		List<Long> current = repository.findIdsByBoard(boardId);
+		if (columnIds.size() != current.size() || new HashSet<>(columnIds).size() != columnIds.size()
+				|| !new HashSet<>(current).equals(new HashSet<>(columnIds))) {
+			throw new InvalidRequestException("列の並びが正しくありません。このボードの全ての列を、1回ずつ指定してください");
+		}
+		for (int i = 0; i < columnIds.size(); i++) {
+			repository.setPosition(columnIds.get(i), i);
+		}
+		return columnIds.stream().map(id -> repository.findById(id).orElseThrow()).toList();
 	}
 
 	ColumnView update(long id, ColumnRequest r) {

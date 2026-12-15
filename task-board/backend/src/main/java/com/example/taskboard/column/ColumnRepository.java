@@ -52,6 +52,15 @@ class ColumnRepository {
 		return jdbc.sql("SELECT board_id FROM columns WHERE id = :id").param("id", id).query(Long.class).optional();
 	}
 
+	List<Long> findIdsByBoard(long boardId) {
+		return jdbc.sql("SELECT id FROM columns WHERE board_id = :b ORDER BY position, id")
+				.param("b", boardId).query(Long.class).list();
+	}
+
+	void setPosition(long id, int position) {
+		jdbc.sql("UPDATE columns SET position = :p WHERE id = :id").param("p", position).param("id", id).update();
+	}
+
 	void delete(long id) {
 		jdbc.sql("DELETE FROM columns WHERE id = :id").param("id", id).update();
 	}
