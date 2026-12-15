@@ -2,6 +2,7 @@ package com.example.taskboard.card;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -56,6 +57,25 @@ class CardRepository {
 
 	Optional<Long> findColumnId(long id) {
 		return jdbc.sql("SELECT column_id FROM cards WHERE id = :id").param("id", id).query(Long.class).optional();
+	}
+
+	Optional<Long> findBoardIdOfColumn(long columnId) {
+		return jdbc.sql("SELECT board_id FROM columns WHERE id = :id").param("id", columnId).query(Long.class).optional();
+	}
+
+	/** 列内のカードIDを、現在の表示順（position, id）で返す。 */
+	List<Long> findIdsInColumn(long columnId) {
+		return jdbc.sql("SELECT id FROM cards WHERE column_id = :c ORDER BY position, id")
+				.param("c", columnId).query(Long.class).list();
+	}
+
+	void setColumn(long id, long columnId) {
+		jdbc.sql("UPDATE cards SET column_id = :c, updated_at = now() WHERE id = :id")
+				.param("c", columnId).param("id", id).update();
+	}
+
+	void setPosition(long id, int position) {
+		jdbc.sql("UPDATE cards SET position = :p WHERE id = :id").param("p", position).param("id", id).update();
 	}
 
 	void delete(long id) {
