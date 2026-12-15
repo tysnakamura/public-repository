@@ -24,6 +24,11 @@ public class ApiExceptionHandler {
 		return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
 	}
 
+	@ExceptionHandler(InvalidRequestException.class)
+	ResponseEntity<Map<String, String>> invalidRequest(InvalidRequestException e) {
+		return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+	}
+
 	@ExceptionHandler(ConflictException.class)
 	ResponseEntity<Map<String, String>> conflict(ConflictException e) {
 		return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", e.getMessage()));

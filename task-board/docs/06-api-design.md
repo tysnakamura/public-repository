@@ -123,6 +123,8 @@ flowchart LR
 
 **PATCH /api/columns/:id** は、`name` を置き換え、`isDone` を省略すると現在の値のまま。**DELETE /api/columns/:id** は、カードがある列と最後の1列を 409 にし、削除後は残りの列の `position` を0からの連番に振り直す。**DELETE /api/boards/:id** は、最後の1つを 409 にする。
 
+**PUT /api/boards/:id/columns/order** は `{ "columnIds": [3, 1, 2] }` のように、そのボードの全ての列のIDを新しい順に1回ずつ受け取り、`position` を0からの連番に振り直す。過不足・重複・別のボードの列は 400、存在しないボードは 404。応答は新しい順の列（カードなし）。
+
 **POST /api/cards/:id/move**（リクエスト）
 
 ```json

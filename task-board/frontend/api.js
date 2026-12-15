@@ -33,6 +33,7 @@ const api = {
   renameBoard: (id, name) => request('/api/boards/' + encodeURIComponent(id), 'PATCH', { name }),
   deleteBoard: (id) => request('/api/boards/' + encodeURIComponent(id), 'DELETE'),
   createColumn: (boardId, column) => request('/api/boards/' + encodeURIComponent(boardId) + '/columns', 'POST', column),
+  reorderColumns: (boardId, columnIds) => request('/api/boards/' + encodeURIComponent(boardId) + '/columns/order', 'PUT', { columnIds }),
   updateColumn: (id, column) => request('/api/columns/' + encodeURIComponent(id), 'PATCH', column),
   deleteColumn: (id) => request('/api/columns/' + encodeURIComponent(id), 'DELETE'),
   createCard: (columnId, card) => request('/api/columns/' + encodeURIComponent(columnId) + '/cards', 'POST', card),

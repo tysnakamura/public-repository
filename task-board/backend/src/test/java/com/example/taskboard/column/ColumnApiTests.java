@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -134,6 +135,51 @@ class ColumnApiTests {
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.error").value("最後の1列は削除できません"));
 		mvc.perform(delete("/api/columns/999999")).andExpect(status().isNotFound());
+	}
+
+	private String order(long... ids) {
+		return "{\"columnIds\":" + java.util.Arrays.toString(ids) + "}";
+	}
+
+	@Test
+	void 列を並び替えられ_positionが並び順の連番になる() throws Exception {
+		long board = boardId("マイボード");
+		long todo = columnId("マイボード", "To Do"), doing = columnId("マイボード", "Doing"), done = columnId("マイボード", "Done");
+		mvc.perform(put("/api/boards/" + board + "/columns/order").contentType(JSON).content(order(done, todo, doing)))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.length()").value(3))
+				.andExpect(jsonPath("$[0].name").value("Done"))
+				.andExpect(jsonPath("$[0].position").value(0))
+				.andExpect(jsonPath("$[1].name").value("To Do"))
+				.andExpect(jsonPath("$[2].name").value("Doing"))
+				.andExpect(jsonPath("$[2].position").value(2));
+		assertEquals(List.of("Done", "To Do", "Doing"),
+				jdbc.sql("SELECT name FROM columns WHERE board_id = :b ORDER BY position")
+						.param("b", board).query(String.class).list());
+		// カードは列についていく
+		assertEquals(3L, jdbc.sql("SELECT count(*) FROM cards WHERE column_id = :c").param("c", todo)
+				.query(Long.class).single());
+	}
+
+	@Test
+	void 不正な列ID配列は400_存在しないボードは404() throws Exception {
+		long board = boardId("マイボード");
+		long todo = columnId("マイボード", "To Do"), doing = columnId("マイボード", "Doing"), done = columnId("マイボード", "Done");
+		String url = "/api/boards/" + board + "/columns/order";
+		mvc.perform(put(url).contentType(JSON).content(order(todo, doing))).andExpect(status().isBadRequest()); // 足りない
+		mvc.perform(put(url).contentType(JSON).content(order(todo, doing, done, done))).andExpect(status().isBadRequest()); // 多い
+		mvc.perform(put(url).contentType(JSON).content(order(todo, todo, doing))).andExpect(status().isBadRequest()); // 重複
+		mvc.perform(put(url).contentType(JSON).content(order(todo, doing, columnId("プライベート", "買いたい"))))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.error").exists()); // 別ボードの列
+		mvc.perform(put(url).contentType(JSON).content("{}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.error").value("列IDの配列を指定してください"));
+		assertEquals(List.of("To Do", "Doing", "Done"),
+				jdbc.sql("SELECT name FROM columns WHERE board_id = :b ORDER BY position")
+						.param("b", board).query(String.class).list()); // 変わっていない
+		mvc.perform(put("/api/boards/999999/columns/order").contentType(JSON).content(order(1)))
+				.andExpect(status().isNotFound());
 	}
 
 }
