@@ -12,6 +12,9 @@
   <header class="app-header">
     <h1>タスクボード</h1>
     <select id="board-select" aria-label="ボードを選択"></select>
+    <button type="button" id="board-new">新規ボード</button>
+    <button type="button" id="board-rename">名前変更</button>
+    <button type="button" id="board-delete" class="danger">削除</button>
   </header>
 
   <main id="board" aria-label="ボード"></main>
@@ -40,6 +43,37 @@
         <button type="button" id="c-delete" class="danger left">削除</button>
         <button type="button" id="c-cancel">キャンセル</button>
         <button type="submit" id="c-save" class="primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ボードダイアログ（作成・名前変更） -->
+  <dialog id="board-dialog">
+    <form id="board-form" novalidate>
+      <h2 id="board-dialog-title">ボードを作成</h2>
+      <label for="b-name">ボード名（必須・30文字まで）</label>
+      <input id="b-name" type="text" maxlength="30" autocomplete="off">
+      <p class="error" id="b-name-err"></p>
+      <p class="error" id="b-form-err"></p>
+      <div class="actions">
+        <button type="button" id="b-cancel">キャンセル</button>
+        <button type="submit" class="primary">保存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 列ダイアログ（追加・名前変更） -->
+  <dialog id="column-dialog">
+    <form id="column-form" novalidate>
+      <h2 id="column-dialog-title">列を追加</h2>
+      <label for="l-name">列名（必須・20文字まで）</label>
+      <input id="l-name" type="text" maxlength="20" autocomplete="off">
+      <p class="error" id="l-name-err"></p>
+      <label class="check"><input id="l-done" type="checkbox"> 完了列（期限切れの強調対象から外す）</label>
+      <p class="error" id="l-form-err"></p>
+      <div class="actions">
+        <button type="button" id="l-cancel">キャンセル</button>
+        <button type="submit" class="primary">保存</button>
       </div>
     </form>
   </dialog>

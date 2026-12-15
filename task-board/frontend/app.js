@@ -1,11 +1,13 @@
 'use strict';
-// 状態管理・描画・カードの追加／編集／削除。更新後は必ずサーバーから取り直して描画する。
+// 状態管理・描画・カード・ボード・列の追加／変更／削除。更新後は必ずサーバーから取り直して描画する。
 
 const PRIORITY_LABEL = { high: '高', medium: '中', low: '低' };
 
 // 保持する状態は2つだけ
 let boards = [];        // ボード一覧 [{id, name}]
 let currentBoard = null; // 選択中のボード（列・カードを含む）
+let openMenuId = null;   // 開いている列メニューの列ID（表示だけの状態）
+const MAX_COLUMNS = 8;
 
 const $ = (s) => document.querySelector(s);
 
@@ -49,6 +51,8 @@ function render() {
   sel.replaceChildren(...boards.map((b) => el('option', { value: b.id, text: b.name })));
   if (currentBoard) sel.value = currentBoard.id;
   sel.disabled = boards.length === 0;
+  $('#board-rename').disabled = !currentBoard;
+  $('#board-delete').disabled = !currentBoard || boards.length <= 1; // 最後の1つは削除できない
 
   const main = $('#board');
   main.replaceChildren();
@@ -57,6 +61,12 @@ function render() {
   } else if (currentBoard) {
     if (currentBoard.columns.length === 0) main.append(el('p', { class: 'empty', text: '列がありません。' }));
     currentBoard.columns.forEach((col) => main.append(renderColumn(col)));
+    const full = currentBoard.columns.length >= MAX_COLUMNS;
+    const addCol = el('button', { type: 'button', class: 'add-column', text: '+ 列を追加',
+      onclick: () => openColumnDialog() });
+    addCol.disabled = full;
+    if (full) addCol.title = '列は最大' + MAX_COLUMNS + '列までです';
+    main.append(addCol);
   }
 }
 
@@ -67,6 +77,14 @@ function renderColumn(col) {
       el('span', { class: 'count', text: '(' + col.cards.length + ')' }),
       col.isDone ? el('span', { class: 'done-badge', text: '完了列' }) : null,
     ]),
+    el('button', { type: 'button', class: 'menu-btn', 'aria-label': col.name + 'のメニュー', text: '⋮',
+      onclick: (e) => { e.stopPropagation(); openMenuId = openMenuId === col.id ? null : col.id; render(); } }),
+    openMenuId === col.id
+      ? el('div', { class: 'menu' }, [
+          el('button', { type: 'button', text: '名前変更', onclick: () => { openMenuId = null; openColumnDialog(col); } }),
+          el('button', { type: 'button', text: '削除', onclick: () => deleteColumn(col) }),
+        ])
+      : null,
   ]);
   const cards = el('div', { class: 'cards' }, col.cards.map((c) => renderCard(c, col)));
   const add = el('button', { type: 'button', class: 'add-card', text: '+ カード追加',
@@ -130,23 +148,40 @@ function validateCardForm(title, desc, due) {
   return ok;
 }
 
-// サーバー呼び出し。400 はダイアログ内に表示、それ以外はダイアログを閉じてエラーバーに表示。成功したら再取得して描画。
-async function submitCard(action) {
-  const buttons = document.querySelectorAll('#card-form button');
+// ダイアログの保存処理。400 はダイアログ内に表示、それ以外はダイアログを閉じてエラーバーに表示。
+// 成功したらダイアログを閉じ、afterSave（再取得して描画）を実行する。
+async function submitDialog(dialogId, errId, action, afterSave) {
+  const dialog = $('#' + dialogId);
+  const buttons = dialog.querySelectorAll('button');
   buttons.forEach((b) => { b.disabled = true; });
+  let result;
   try {
-    await action();
+    result = await action();
   } catch (e) {
     buttons.forEach((b) => { b.disabled = false; });
-    if (e.status === 400) { setFieldError('c-form-err', e.message); return; }
-    $('#card-dialog').close();
+    if (e.status === 400) { setFieldError(errId, e.message); return; }
+    dialog.close();
     showError(e.message);
     return;
   }
   buttons.forEach((b) => { b.disabled = false; });
-  $('#card-dialog').close();
-  await loadBoard(currentBoard.id);
+  dialog.close();
+  await afterSave(result);
 }
+
+// ダイアログを使わない操作（削除など）。失敗はエラーバーに表示する。
+async function runAction(action, afterSave) {
+  let result;
+  try {
+    result = await action();
+  } catch (e) {
+    showError(e.message);
+    return;
+  }
+  await afterSave(result);
+}
+
+const reloadCurrent = () => loadBoard(currentBoard.id);
 
 $('#card-form').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -156,15 +191,99 @@ $('#card-form').addEventListener('submit', (e) => {
   if (!validateCardForm(title, description, dueDate)) return;
   const body = { title, description, priority: $('#c-priority').value, dueDate: dueDate || null };
   const { column, card } = cardCtx;
-  submitCard(() => (card ? api.updateCard(card.id, body) : api.createCard(column.id, body)));
+  submitDialog('card-dialog', 'c-form-err',
+    () => (card ? api.updateCard(card.id, body) : api.createCard(column.id, body)), reloadCurrent);
 });
 
 $('#c-delete').addEventListener('click', () => {
   if (!confirm('このカードを削除します。よろしいですか？')) return; // 取り消すとダイアログに戻る
-  submitCard(() => api.deleteCard(cardCtx.card.id));
+  submitDialog('card-dialog', 'c-form-err', () => api.deleteCard(cardCtx.card.id), reloadCurrent);
 });
 
 $('#c-cancel').addEventListener('click', () => $('#card-dialog').close());
+
+// ---- ボード（作成・名前変更・削除） ----
+let boardCtx = null; // null なら作成、ボードなら名前変更
+
+// ボード一覧を取り直し、selectId のボード（なければ先頭）を表示する
+async function reloadBoards(selectId) {
+  try {
+    boards = await api.getBoards();
+  } catch (e) {
+    showError(e.message);
+    render();
+    return;
+  }
+  const target = boards.find((b) => b.id === selectId) || boards[0];
+  if (target) await loadBoard(target.id);
+  else { currentBoard = null; render(); }
+}
+
+function openBoardDialog(board = null) {
+  boardCtx = board;
+  $('#board-dialog-title').textContent = board ? 'ボード名を変更' : 'ボードを作成';
+  $('#b-name').value = board ? board.name : '';
+  ['b-name-err', 'b-form-err'].forEach((i) => setFieldError(i, ''));
+  $('#board-dialog').showModal();
+  $('#b-name').focus();
+}
+
+$('#board-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = $('#b-name').value.trim();
+  setFieldError('b-name-err', ''); setFieldError('b-form-err', '');
+  if (!name) return setFieldError('b-name-err', 'ボード名を入力してください');
+  if (name.length > 30) return setFieldError('b-name-err', 'ボード名は30文字以内で入力してください');
+  if (boardCtx) {
+    const id = boardCtx.id;
+    submitDialog('board-dialog', 'b-form-err', () => api.renameBoard(id, name), () => reloadBoards(id));
+  } else {
+    submitDialog('board-dialog', 'b-form-err', () => api.createBoard(name), (created) => reloadBoards(created.id));
+  }
+});
+
+$('#b-cancel').addEventListener('click', () => $('#board-dialog').close());
+$('#board-new').addEventListener('click', () => openBoardDialog());
+$('#board-rename').addEventListener('click', () => openBoardDialog(currentBoard));
+$('#board-delete').addEventListener('click', () => {
+  if (!confirm('ボード「' + currentBoard.name + '」を、列とカードごと削除します。よろしいですか？')) return;
+  runAction(() => api.deleteBoard(currentBoard.id), () => reloadBoards(null));
+});
+
+// ---- 列（追加・名前変更・削除） ----
+let columnCtx = null; // null なら追加、列なら変更
+
+function openColumnDialog(column = null) {
+  columnCtx = column;
+  $('#column-dialog-title').textContent = column ? '列を変更' : '列を追加';
+  $('#l-name').value = column ? column.name : '';
+  $('#l-done').checked = column ? column.isDone : false;
+  ['l-name-err', 'l-form-err'].forEach((i) => setFieldError(i, ''));
+  $('#column-dialog').showModal();
+  $('#l-name').focus();
+}
+
+$('#column-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = $('#l-name').value.trim();
+  setFieldError('l-name-err', ''); setFieldError('l-form-err', '');
+  if (!name) return setFieldError('l-name-err', '列名を入力してください');
+  if (name.length > 20) return setFieldError('l-name-err', '列名は20文字以内で入力してください');
+  const body = { name, isDone: $('#l-done').checked };
+  submitDialog('column-dialog', 'l-form-err',
+    () => (columnCtx ? api.updateColumn(columnCtx.id, body) : api.createColumn(currentBoard.id, body)), reloadCurrent);
+});
+
+$('#l-cancel').addEventListener('click', () => $('#column-dialog').close());
+
+function deleteColumn(col) {
+  openMenuId = null;
+  if (!confirm('列「' + col.name + '」を削除します。よろしいですか？')) return render();
+  runAction(() => api.deleteColumn(col.id), reloadCurrent);
+}
+
+// 列メニューを、外側のクリックで閉じる
+document.addEventListener('click', () => { if (openMenuId !== null) { openMenuId = null; render(); } });
 
 async function init() {
   try {
