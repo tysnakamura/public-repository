@@ -7,6 +7,7 @@ const PRIORITY_RANK = { high: 0, medium: 1, low: 2 };
 // 保持する状態は2つだけ
 let boards = [];        // ボード一覧 [{id, name}]
 let currentBoard = null; // 選択中のボード（列・カードを含む）
+let searchQuery = '';    // 検索語。表示だけの状態で、保存しない。空なら絞り込まない
 let sortMode = 'manual'; // 表示順（manual / priority / due）。表示だけの状態で、保存しない
 let drag = null;         // ドラッグ中のもの { type: 'card' | 'column', id }（表示だけの状態。カードと列を区別する）
 let openMenuId = null;   // 開いている列メニューの列ID（表示だけの状態）
@@ -56,6 +57,11 @@ function sortedCards(cards) {
   return list;
 }
 
+// カードの順序（position）を、見えている並びのまま指定できるか。並び替え中・検索中は、見えている並びが全体の並びと違う
+function isManualOrder() {
+  return sortMode === 'manual' && !searchQuery;
+}
+
 function isOverdue(card, column) {
   return !column.isDone && card.dueDate != null && card.dueDate < today();
 }
@@ -67,6 +73,8 @@ function render() {
   sel.disabled = boards.length === 0;
   $('#board-rename').disabled = !currentBoard;
   $('#board-delete').disabled = !currentBoard || boards.length <= 1; // 最後の1つは削除できない
+
+  renderSearchStatus();
 
   const main = $('#board');
   main.replaceChildren();
@@ -82,6 +90,15 @@ function render() {
     if (full) addCol.title = '列は最大' + MAX_COLUMNS + '列までです';
     main.append(addCol);
   }
+}
+
+function renderSearchStatus() {
+  const status = $('#search-status');
+  $('#search-clear').hidden = !searchQuery;
+  if (!searchQuery || !currentBoard) { status.hidden = true; return; }
+  const n = currentBoard.columns.reduce((sum, c) => sum + c.cards.length, 0);
+  status.textContent = '「' + searchQuery + '」の検索結果: ' + (n ? n + '件' : '該当するカードはありません');
+  status.hidden = false;
 }
 
 function renderColumn(col) {
@@ -189,7 +206,7 @@ function dropCard(toColumn, cardsEl, y) {
   const fromColumn = currentBoard.columns.find((c) => c.cards.some((k) => k.id === id));
   const sameColumn = fromColumn && fromColumn.id === toColumn.id;
   // 「手動」以外のときは、同じ列の中の入れ替えはしない。別の列へは、位置を指定せず末尾へ移す
-  if (sortMode !== 'manual') {
+  if (!isManualOrder()) {
     if (sameColumn) return;
     runAction(() => api.moveCard(id, { columnId: toColumn.id }), reloadCurrent);
     return;
@@ -200,11 +217,16 @@ function dropCard(toColumn, cardsEl, y) {
   runAction(() => api.moveCard(id, { columnId: toColumn.id, index }), reloadCurrent);
 }
 
+let loadSeq = 0; // 古い応答で、新しい検索結果を上書きしないための連番
 async function loadBoard(id) {
+  const seq = ++loadSeq;
   try {
-    currentBoard = await api.getBoard(id);
+    const board = await api.getBoard(id, searchQuery);
+    if (seq !== loadSeq) return;
+    currentBoard = board;
     clearError();
   } catch (e) {
+    if (seq !== loadSeq) return;
     showError(e.message); // 失敗時は画面の内容を変えない
   }
   render();
@@ -292,6 +314,29 @@ $('#c-delete').addEventListener('click', () => {
 });
 
 $('#c-cancel').addEventListener('click', () => $('#card-dialog').close());
+
+// ---- 検索（タイトル・説明文。結果はボード画面にそのまま表示する） ----
+let searchTimer = null;
+
+function applySearch() {
+  clearTimeout(searchTimer);
+  const q = $('#search-input').value.trim();
+  if (q === searchQuery) return;
+  searchQuery = q;
+  if (currentBoard) loadBoard(currentBoard.id);
+  else render();
+}
+
+$('#search-input').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(applySearch, 300); // 入力が止まったら検索する
+});
+$('#search-form').addEventListener('submit', (e) => { e.preventDefault(); applySearch(); });
+$('#search-clear').addEventListener('click', () => {
+  $('#search-input').value = '';
+  applySearch();
+  $('#search-input').focus();
+});
 
 // ---- ボード（作成・名前変更・削除） ----
 let boardCtx = null; // null なら作成、ボードなら名前変更
