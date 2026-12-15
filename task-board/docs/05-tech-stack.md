@@ -1,6 +1,6 @@
 # タスクボード 技術スタック
 
-版: 0.3（ドラフト） / 親文書: [要件定義書](01-requirements.md) v0.6
+版: 0.4（ドラフト） / 親文書: [要件定義書](01-requirements.md) v0.6
 
 ## 1. 指定された前提
 
@@ -37,6 +37,57 @@
 - Java の LTS は 17 / 21 / 25（次は2027年9月の 29）。JDK は Eclipse Temurin 25 を `~/.jdks/temurin-25` に置き、`JAVA_HOME` で指定する。
 - ライブラリは、Spring Web・Validation・JDBC・Flyway・PostgreSQL JDBC ドライバ・（テスト用）Testcontainers に絞る。Lombok などの追加ライブラリは入れない（DTOは record で足りる）。
 - Spring Data JPA は採用しないので、依存に含めない。含めると接続設定やDDLの自動生成が混ざり、Flyway と二重管理になる。
+
+### 2.1 使用バージョン一覧（実装で確定した版）
+
+2026年12月15日時点で、`build.gradle`・`compose.yaml`・Gradle Wrapper と、`./gradlew dependencies` の解決結果から確認した版。
+
+#### バックエンド・ビルド
+
+| 区分 | 技術 | バージョン | 確認元 |
+|---|---|---|---|
+| 言語 | Java（Eclipse Temurin） | 25（LTS。実行確認は 25.0.5.1） | `build.gradle` の toolchain |
+| ビルド | Gradle（Wrapper） | 9.9.4（Groovy 4.0.33） | `gradle-wrapper.properties` |
+| フレームワーク | Spring Boot | 4.2.0 | `build.gradle`（plugin） |
+| フレームワーク | Spring Framework（Spring Web MVC） | 7.1.0 | Boot 4.2.0 が管理 |
+| Webサーバー | Apache Tomcat（組み込み） | 11.0.27 | Boot が管理 |
+| 依存管理 | io.spring.dependency-management | 1.1.7 | `build.gradle`（plugin） |
+| DBアクセス | Spring JDBC（`JdbcClient`） | 7.1.0（Spring Framework に同梱） | Boot が管理 |
+| 接続プール | HikariCP | 7.1.0 | Boot が管理 |
+| スキーマ管理 | Flyway（`flyway-core` / `flyway-database-postgresql`） | 12.11.0 | Boot が管理 |
+| DBドライバ | PostgreSQL JDBC Driver | 42.7.14 | Boot が管理 |
+| 入力検証 | Jakarta Bean Validation API / Hibernate Validator | 3.1.1 / 9.1.6.Final | Boot が管理 |
+| JSON | Jackson（`tools.jackson`） | 3.1.8 | Boot が管理 |
+
+#### テスト
+
+| 技術 | バージョン | 確認元 |
+|---|---|---|
+| JUnit Jupiter | 6.1.3 | Boot が管理 |
+| Mockito | 5.24.0 | Boot が管理 |
+| AssertJ | 3.27.7 | Boot が管理 |
+| Testcontainers（`testcontainers-junit-jupiter` / `-postgresql`） | 2.0.5 | Boot が管理 |
+
+#### データベース・実行環境
+
+| 技術 | バージョン | 確認元 |
+|---|---|---|
+| PostgreSQL | 17（Docker イメージ `postgres:17`。マイナー版は pull 時点の最新） | `compose.yaml` |
+| Docker Compose ファイル | Compose Specification（`version:` 行なし）。プロジェクト名 `task-board` | `compose.yaml` |
+| OS | macOS（開発PC） | 要件 N-04 |
+| ブラウザ | Chrome 最新版（画面幅 1024px 以上） | 要件 N-04 |
+
+#### フロントエンド
+
+| 技術 | バージョン | 備考 |
+|---|---|---|
+| HTML / CSS / JavaScript | ブラウザ標準（Chrome 最新版の対応範囲） | ビルドなし。`package.json` や npm の依存はない |
+| 外部ライブラリ・CDN | なし | N-05・N-10（オフライン動作）による |
+| ブラウザ標準API | fetch、HTML5 Drag and Drop、`<dialog>` | 追加導入なし |
+
+- Spring Boot の BOM が管理する版は、`build.gradle` に版を書いていない。Boot の版を上げると連動して変わるため、更新時は本表も見直す。
+- 版を書いて固定しているのは、Spring Boot（4.2.0）、`io.spring.dependency-management`（1.1.7）、Java toolchain（25）、Gradle Wrapper（9.9.4）、PostgreSQL イメージ（17）の5つ。
+- 実際の解決結果の確認：`cd task-board/backend && ./gradlew dependencies --configuration runtimeClasspath`（テスト用は `testRuntimeClasspath`）。
 
 ## 3. システム構成
 
