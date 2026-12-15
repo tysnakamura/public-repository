@@ -24,6 +24,11 @@ public class ApiExceptionHandler {
 		return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
 	}
 
+	@ExceptionHandler(ConflictException.class)
+	ResponseEntity<Map<String, String>> conflict(ConflictException e) {
+		return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", e.getMessage()));
+	}
+
 	@ExceptionHandler(MethodArgumentTypeMismatchException.class)
 	ResponseEntity<Map<String, String>> badArgument(MethodArgumentTypeMismatchException e) {
 		return ResponseEntity.badRequest().body(Map.of("error", "ID の形式が正しくありません"));

@@ -79,4 +79,28 @@ class BoardRepository {
 		return Optional.of(new BoardDetail(board.get().id(), board.get().name(), columns));
 	}
 
+	long insert(String name) {
+		return jdbc.sql("INSERT INTO boards (name) VALUES (:name) RETURNING id")
+				.param("name", name).query(Long.class).single();
+	}
+
+	void insertColumn(long boardId, String name, int position, boolean isDone) {
+		jdbc.sql("INSERT INTO columns (board_id, name, position, is_done) VALUES (:b, :n, :p, :d)")
+				.param("b", boardId).param("n", name).param("p", position).param("d", isDone).update();
+	}
+
+	/** 更新できたら true。対象がなければ false。 */
+	boolean rename(long id, String name) {
+		return jdbc.sql("UPDATE boards SET name = :name WHERE id = :id")
+				.param("id", id).param("name", name).update() > 0;
+	}
+
+	void delete(long id) {
+		jdbc.sql("DELETE FROM boards WHERE id = :id").param("id", id).update();
+	}
+
+	long count() {
+		return jdbc.sql("SELECT count(*) FROM boards").query(Long.class).single();
+	}
+
 }

@@ -121,6 +121,8 @@ flowchart LR
 
 **PATCH /api/cards/:id** は、`title` `description` `dueDate` を送られた値で置き換える（`description` を省略すると空、`dueDate` を省略または `null` にすると期限なし）。`priority` を省略すると現在の値のまま。検証は追加と同じ。
 
+**PATCH /api/columns/:id** は、`name` を置き換え、`isDone` を省略すると現在の値のまま。**DELETE /api/columns/:id** は、カードがある列と最後の1列を 409 にし、削除後は残りの列の `position` を0からの連番に振り直す。**DELETE /api/boards/:id** は、最後の1つを 409 にする。
+
 **POST /api/cards/:id/move**（リクエスト）
 
 ```json
