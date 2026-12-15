@@ -1,10 +1,15 @@
 'use strict';
 // サーバーとの通信（fetch のラッパー）。失敗はすべて Error として投げる。
 
-async function request(path) {
+async function request(path, method = 'GET', body) {
   let res;
   try {
-    res = await fetch(path, { headers: { Accept: 'application/json' } });
+    const init = { method, headers: { Accept: 'application/json' } };
+    if (body !== undefined) {
+      init.headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(body);
+    }
+    res = await fetch(path, init);
   } catch {
     throw new Error('サーバーに接続できませんでした');
   }
@@ -14,12 +19,17 @@ async function request(path) {
       const body = await res.json();
       if (body && body.error) message = body.error;
     } catch { /* 本文がJSONでなければ既定のメッセージを使う */ }
-    throw new Error(message);
+    const err = new Error(message);
+    err.status = res.status; // 400 はダイアログ内、それ以外はエラーバーに出し分ける
+    throw err;
   }
-  return res.json();
+  return res.status === 204 ? null : res.json();
 }
 
 const api = {
   getBoards: () => request('/api/boards'),
   getBoard: (id) => request('/api/boards/' + encodeURIComponent(id)),
+  createCard: (columnId, card) => request('/api/columns/' + encodeURIComponent(columnId) + '/cards', 'POST', card),
+  updateCard: (id, card) => request('/api/cards/' + encodeURIComponent(id), 'PATCH', card),
+  deleteCard: (id) => request('/api/cards/' + encodeURIComponent(id), 'DELETE'),
 };
