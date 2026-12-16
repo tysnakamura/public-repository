@@ -1,6 +1,6 @@
 # タスクボード 技術スタック
 
-版: 0.4（ドラフト） / 親文書: [要件定義書](01-requirements.md) v0.6
+版: 0.5（ドラフト） / 親文書: [要件定義書](01-requirements.md) v0.7
 
 ## 1. 指定された前提
 
@@ -26,7 +26,7 @@
 | スキーマ管理 | Flyway | テーブル定義を `V1__init.sql` のように版管理し、起動時に自動適用する（N-13）。 | `schema.sql` の自動実行：変更履歴が残らない。Liquibase：この規模には設定が重い。 |
 | 入力検証 | Jakarta Bean Validation（`spring-boot-starter-validation`） | `@NotBlank` `@Size` などをDTOに宣言でき、検証ルールが一覧しやすい。違反は 400 に変換する。 | 手書きの検証：漏れやすく、メッセージの形式がばらつく。 |
 | DB接続プール | HikariCP | Spring Boot の標準。追加の設定が要らない。 | — |
-| テスト | JUnit 5 + Spring Boot Test + Testcontainers（PostgreSQL） | 本物の PostgreSQL をテスト時だけ起動して検証でき、SQL や制約の誤りを検出できる。受け入れ基準の異常系も自動化できる。 | H2 などの組み込みDB：PostgreSQL と挙動が違い、制約や SQL の差で本番との食い違いが出る。 |
+| テスト | JUnit 6 + Spring Boot Test + Testcontainers（PostgreSQL） | 本物の PostgreSQL をテスト時だけ起動して検証でき、SQL や制約の誤りを検出できる。受け入れ基準の異常系も自動化できる。 | H2 などの組み込みDB：PostgreSQL と挙動が違い、制約や SQL の差で本番との食い違いが出る。 |
 | ドラッグ&ドロップ | HTML5 Drag and Drop API | 標準APIで外部ライブラリが不要。ブラウザの仕組みを学べる。 | SortableJS：簡単だが、学習目標に反する。 |
 | 入力ダイアログ | `<dialog>` 要素 | 標準で、モーダル表示と Esc キーで閉じる動作（N-09）を備える。 | 自作のモーダル：実装が増える。 |
 | 実行環境 | 自分のPC（localhost） | 公開・デプロイの手間とセキュリティ要件を省ける。 | クラウド公開：認証・運用の要件が増える（対象外）。 |
@@ -144,8 +144,10 @@ task-board/
 │       │   │   └── common/                     例外・エラー応答の共通処理
 │       │   └── resources/
 │       │       ├── application.yaml            接続情報・待ち受け設定
-│       │       └── db/migration/
-│       │           └── V1__init.sql            テーブル定義（Flyway）
+│       │       ├── application-dev.yaml        dev: テストデータを投入する設定
+│       │       └── db/
+│       │           ├── migration/V1__init.sql          テーブル定義（Flyway）
+│       │           └── dev/V1000__dev_test_data.sql    テストデータ（dev のみ）
 │       └── test/java/com/example/taskboard/    テスト（Testcontainers）
 ├── frontend/                       画面（ビルド時に static/ へコピーされ、Spring Boot が配信）
 │   ├── index.html                  画面の骨組み
@@ -159,16 +161,16 @@ task-board/
 ```
 
 - 要件 N-05 に従い、画面（`frontend/`）とサーバー（`backend/`）を別のフォルダに分ける。
-- パッケージ名 `com.example.taskboard` は仮。プロジェクト作成時に決める。
+- パッケージ名は `com.example.taskboard`。
 - 旧ルート直下の localStorage 版 `index.html` / `style.css` / `app.js` は削除済み（`frontend/` に作り直した）。
 
-## 6. 起動方法（目標の姿）
+## 6. 起動方法
 
 ```
 scripts/start-backend.sh  # PostgreSQL の起動 → 8080 を空ける → サーバー起動（Flyway がテーブルを作る）
 ```
 
-ブラウザで `http://127.0.0.1:8080` を開く。これでコマンド2つ（N-13）。
+ブラウザで `http://127.0.0.1:8080` を開く。DBとサーバーがコマンド1つで起動する（N-13）。バックアップの方法は、リポジトリの README を参照。
 
 ### テストデータ付きで起動して、読み取りAPIを確認する
 
@@ -199,10 +201,10 @@ docker compose exec postgres psql -U taskboard -d taskboard -c '\dt'   # boards 
 3. サーバー：ボード・列・カードのAPI（検証とトランザクションを含む）。画面なしで、curl とテストで動作を確認する
 4. 画面の骨組み：`frontend/` に、列とカードの静的な見た目を作る（`prototype/` を元にする）（完了。読み取り表示と合わせて実装済み）
 5. 画面とAPIの接続：ボードの表示（完了。`GET /api/boards`・`/api/boards/{id}` の結果を描画、エラーバー表示）、カードの追加・編集・削除（完了。`POST /api/columns/{id}/cards`・`PATCH /api/cards/{id}`・`DELETE /api/cards/{id}` と、画面のカードダイアログ）
-6. ボード・列の管理（作成・切替・名前変更・削除）（完了。起動時の既定ボード作成、ボード・列のAPIと画面のダイアログ・列メニュー。列の並び替え F-18 は未実装）
+6. ボード・列の管理（作成・切替・名前変更・削除）（完了。起動時の既定ボード作成、ボード・列のAPIと画面のダイアログ・列メニュー。列の並び替え F-18 は、後の手順7で実装）
 7. ドラッグ&ドロップ（列間移動 → 同列内の並び替え）（カードの移動・並び替えは完了。`POST /api/cards/{id}/move` と画面のドラッグ&ドロップ。表示順の切替 F-19 は完了（画面のみ）。列の並び替え F-18 も完了。`PUT /api/boards/{id}/columns/order` と列見出しのドラッグ）
 8. 優先度・期限の表示（期限切れの強調）、表示の並び順（F-19）
-9. 受け入れ基準でテスト（異常系を含む）
+9. 受け入れ基準でテスト（異常系を含む）。API は自動テストがある。画面の自動テストはなく、操作して確認する
 
 ## 8. 追加機能
 

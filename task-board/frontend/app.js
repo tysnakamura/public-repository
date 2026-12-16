@@ -4,7 +4,7 @@
 const PRIORITY_LABEL = { high: '高', medium: '中', low: '低' };
 const PRIORITY_RANK = { high: 0, medium: 1, low: 2 };
 
-// 保持する状態は2つだけ
+// サーバーから取るデータは boards と currentBoard の2つ。ほかは表示だけの状態
 let boards = [];        // ボード一覧 [{id, name}]
 let currentBoard = null; // 選択中のボード（列・カードを含む）
 let searchQuery = '';    // 検索語。表示だけの状態で、保存しない。空なら絞り込まない

@@ -1,6 +1,6 @@
 # タスクボード データベース設計
 
-版: 0.2（ドラフト） / 親文書: [要件定義書](01-requirements.md) v0.6 / 対応するデータ定義: [機能要件](02-functional-requirements.md) 3章
+版: 0.2（ドラフト） / 親文書: [要件定義書](01-requirements.md) v0.7 / 対応するデータ定義: [機能要件](02-functional-requirements.md) 3章
 
 DBは PostgreSQL 17（データベース名: `taskboard`）。スキーマは Flyway で管理する。選定理由は [技術スタック](05-tech-stack.md) を参照。
 
