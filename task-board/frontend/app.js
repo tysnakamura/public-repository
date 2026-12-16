@@ -8,7 +8,7 @@ const PRIORITY_RANK = { high: 0, medium: 1, low: 2 };
 let boards = [];        // ボード一覧 [{id, name}]
 let currentBoard = null; // 選択中のボード（列・カードを含む）
 let searchQuery = '';    // 検索語。表示だけの状態で、保存しない。空なら絞り込まない
-let sortMode = 'manual'; // 表示順（manual / priority / due）。表示だけの状態で、保存しない
+const sortModes = new Map(); // 列ID → 表示順（priority / due）。未登録は手動。表示だけの状態で、保存しない
 let drag = null;         // ドラッグ中のもの { type: 'card' | 'column', id }（表示だけの状態。カードと列を区別する）
 let openMenuId = null;   // 開いている列メニューの列ID（表示だけの状態）
 const MAX_COLUMNS = 8;
@@ -47,7 +47,9 @@ function today() {
 }
 
 // 描画の直前に並べ替える（元の配列と position は変えない）。同順位は position の順（API が position 順に返し、sort は安定）
-function sortedCards(cards) {
+const sortModeOf = (column) => sortModes.get(column.id) || 'manual';
+
+function sortedCards(cards, sortMode) {
   const list = cards.slice();
   if (sortMode === 'priority') {
     list.sort((a, b) => (PRIORITY_RANK[a.priority] ?? 9) - (PRIORITY_RANK[b.priority] ?? 9));
@@ -58,8 +60,24 @@ function sortedCards(cards) {
 }
 
 // カードの順序（position）を、見えている並びのまま指定できるか。並び替え中・検索中は、見えている並びが全体の並びと違う
-function isManualOrder() {
-  return sortMode === 'manual' && !searchQuery;
+function isManualOrder(column) {
+  return sortModeOf(column) === 'manual' && !searchQuery;
+}
+
+// 列ごとの並び順の選択欄。見出し（列のドラッグ対象）の外に置く
+function renderSortSelect(col) {
+  const select = el('select', { 'aria-label': col.name + 'の並び順' }, [
+    el('option', { value: 'manual', text: '手動' }),
+    el('option', { value: 'priority', text: '優先度順（高→低）' }),
+    el('option', { value: 'due', text: '期限順（近い順）' }),
+  ]);
+  select.value = sortModeOf(col);
+  select.addEventListener('change', () => {
+    sortModes.set(col.id, select.value);
+    render();
+    document.querySelector('.column[data-id="' + col.id + '"] .column-sort select').focus(); // 描画し直しても操作を続けられるように
+  });
+  return el('label', { class: 'column-sort' }, [document.createTextNode('並び順'), select]);
 }
 
 function isOverdue(card, column) {
@@ -117,10 +135,10 @@ function renderColumn(col) {
         ])
       : null,
   ]);
-  const cards = el('div', { class: 'cards' }, sortedCards(col.cards).map((c) => renderCard(c, col)));
+  const cards = el('div', { class: 'cards' }, sortedCards(col.cards, sortModeOf(col)).map((c) => renderCard(c, col)));
   const add = el('button', { type: 'button', class: 'add-card', text: '+ カード追加',
     onclick: () => openCardDialog(col) });
-  const section = el('section', { class: 'column', 'data-id': col.id }, [head, cards, add]);
+  const section = el('section', { class: 'column', 'data-id': col.id }, [head, renderSortSelect(col), cards, add]);
 
   // 列見出しのドラッグ（列の並び替え）
   head.addEventListener('dragstart', (e) => {
@@ -205,8 +223,8 @@ function dropCard(toColumn, cardsEl, y) {
   const id = drag.id;
   const fromColumn = currentBoard.columns.find((c) => c.cards.some((k) => k.id === id));
   const sameColumn = fromColumn && fromColumn.id === toColumn.id;
-  // 「手動」以外のときは、同じ列の中の入れ替えはしない。別の列へは、位置を指定せず末尾へ移す
-  if (!isManualOrder()) {
+  // 移動先の列が「手動」以外（または検索中）のときは、同じ列の中の入れ替えはしない。別の列へは、位置を指定せず末尾へ移す
+  if (!isManualOrder(toColumn)) {
     if (sameColumn) return;
     runAction(() => api.moveCard(id, { columnId: toColumn.id }), reloadCurrent);
     return;
@@ -433,6 +451,5 @@ async function init() {
   else render();
 }
 
-$('#sort-select').addEventListener('change', (e) => { sortMode = e.target.value; render(); });
 $('#board-select').addEventListener('change', (e) => loadBoard(e.target.value));
 init();

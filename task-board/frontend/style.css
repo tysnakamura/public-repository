@@ -57,7 +57,7 @@ dialog label.check { display: flex; gap: 6px; align-items: center; }
 .search input { width: 260px; padding: 6px 8px; border: 1px solid #c4c9d2; border-radius: 6px; font: inherit; }
 .search-status { margin: 0; padding: 8px 16px 0; font-size: 13px; color: #444; }
 .search-status[hidden] { display: none; }
-.sort-label { margin-left: auto; font-size: 13px; color: #444; display: flex; align-items: center; gap: 6px; }
-.sort-label select { min-width: 150px; padding: 6px 8px; border: 1px solid #c4c9d2; border-radius: 6px; }
+.column-sort { display: flex; align-items: center; gap: 6px; padding: 0 4px; font-size: 12px; color: #444; }
+.column-sort select { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid #c4c9d2; border-radius: 6px; font: inherit; }
 .column.col-dragging { opacity: .4; }
 .column.col-over { border: 2px dashed #2b6cb0; }
