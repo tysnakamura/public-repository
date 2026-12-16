@@ -1,6 +1,6 @@
 # タスクボード API・処理設計
 
-版: 0.3（ドラフト） / 親文書: [要件定義書](01-requirements.md) v0.6
+版: 0.4（ドラフト） / 親文書: [要件定義書](01-requirements.md) v0.7
 
 画面とサーバーの間の通信（REST API）、入力検証、処理の分担、ドラッグ&ドロップの方式を定める。
 
@@ -44,7 +44,8 @@ flowchart LR
 
 ### 画面側の状態
 
-- 保持する状態は、`boards`（ボード一覧）と `currentBoard`（選択中のボード。列とカードを含む）の2つだけ。
+- サーバーから取得して保持するデータは、`boards`（ボード一覧）と `currentBoard`（選択中のボード。列とカードを含む）の2つ。
+- ほかに、表示だけの状態（検索語、列ごとの並び順、ドラッグ中のもの、開いているメニュー）を持つ。どれも保存しない。
 - 選択中のボードIDは、再読み込みすると先頭に戻る。
 
 ## 2. API設計
@@ -171,15 +172,15 @@ flowchart LR
 | クラス・メソッド | 役割 | 対応要件 |
 |---|---|---|
 | Flyway（起動時に自動） | `V1__init.sql` を適用して、テーブルがなければ作る。DBに接続できなければ起動に失敗し、理由をログに出す。 | N-07, N-12, N-13 |
-| ensureDefaultBoard()（`ApplicationRunner`） | 起動時に、ボードが1つもなければ「マイボード」と既定の3列を作る。 | F-10 |
+| BoardService.ensureDefaultBoard()（起動時に `DefaultBoardInitializer` が呼ぶ） | 起動時に、ボードが1つもなければ「マイボード」と既定の3列を作る。 | F-10 |
 | BoardService.createBoard(name) | ボードと既定の3列（To Do / Doing / Done=完了列）を1つのトランザクションで作る。 | F-11, N-12 |
 | BoardService.getBoard(id) | ボード・列・カードを取得し、まとめて返す。 | F-01 |
-| ColumnService.deleteColumn(id) | カードの有無と最後の1列かを確認し、削除して `position` を詰め直す。 | F-17 |
-| CardService.moveCard(id, columnId, index) | 移動元・移動先の `position` を詰め直す。1つのトランザクション（`@Transactional`）で行う。 | F-05, F-06, N-12 |
-| CardService.deleteCard(id) | 削除して、同じ列の `position` を詰め直す。 | F-04 |
+| ColumnService.delete(id) | カードの有無と最後の1列かを確認し、削除して `position` を詰め直す。 | F-17 |
+| CardService.move(id, columnId, index) | 移動元・移動先の `position` を詰め直す。1つのトランザクション（`@Transactional`）で行う。 | F-05, F-06, N-12 |
+| CardService.delete(id) | 削除して、同じ列の `position` を詰め直す。 | F-04 |
 
 - `position` の振り直しの方針は [データベース設計](04-database-design.md) 5章を参照。
-- `moveCard` を1つにまとめるのは、列間移動と同列内の並び替えが「移動先の列と位置を指定する」という同じ操作だからである。
+- `move` を1つにまとめるのは、列間移動と同列内の並び替えが「移動先の列と位置を指定する」という同じ操作だからである。
 - SQL は、入力値を `JdbcClient` のパラメータ（`:name` 形式）で渡す（文字列連結をしない）。
 - エラー応答は `@RestControllerAdvice` で一括して作り、`{"error": "理由"}` の形にする。
 
