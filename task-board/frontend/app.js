@@ -279,6 +279,13 @@ function validateCardForm(title, desc, due) {
   return ok;
 }
 
+// 操作の失敗を表示する。404 / 409 は画面の内容が古いので、先に取り直す（取り直すとエラー表示が消えるため、順番が大事）。
+// 通信エラーなどでは、画面の内容を変えない
+async function showActionError(e) {
+  if (e.status === 404 || e.status === 409) await reloadBoards(currentBoard && currentBoard.id);
+  showError(e.message);
+}
+
 // ダイアログの保存処理。400 はダイアログ内に表示、それ以外はダイアログを閉じてエラーバーに表示。
 // 成功したらダイアログを閉じ、afterSave（再取得して描画）を実行する。
 async function submitDialog(dialogId, errId, action, afterSave) {
@@ -292,7 +299,7 @@ async function submitDialog(dialogId, errId, action, afterSave) {
     buttons.forEach((b) => { b.disabled = false; });
     if (e.status === 400) { setFieldError(errId, e.message); return; }
     dialog.close();
-    showError(e.message);
+    await showActionError(e);
     return;
   }
   buttons.forEach((b) => { b.disabled = false; });
@@ -306,7 +313,7 @@ async function runAction(action, afterSave) {
   try {
     result = await action();
   } catch (e) {
-    showError(e.message);
+    await showActionError(e);
     return;
   }
   await afterSave(result);
