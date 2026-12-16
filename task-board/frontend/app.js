@@ -329,7 +329,7 @@ function applySearch() {
 
 $('#search-input').addEventListener('input', () => {
   clearTimeout(searchTimer);
-  searchTimer = setTimeout(applySearch, 300); // 入力が止まったら検索する
+  searchTimer = setTimeout(applySearch, 150); // 入力が止まったら検索する（N-02: 操作から反映まで0.3秒以内）
 });
 $('#search-form').addEventListener('submit', (e) => { e.preventDefault(); applySearch(); });
 $('#search-clear').addEventListener('click', () => {
