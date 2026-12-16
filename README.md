@@ -62,6 +62,7 @@ scripts/start-backend.sh dev    # 上記 + テストデータを投入して起�
 | `scripts/start-backend.sh [dev]` | DB 起動 → ポート解放 → バックエンド起動（フォアグラウンド） |
 | `scripts/start-db.sh` | PostgreSQL のみ起動 |
 | `scripts/free-port.sh <port>` | 指定ポートを使っているプロセスを停止 |
+| `scripts/backup-db.sh [フォルダ]` | DB を SQL ファイルにバックアップ（[手順](#バックアップと復元)） |
 
 ### ポートは固定
 
@@ -82,6 +83,28 @@ docker compose exec postgres psql -U taskboard -d taskboard -c '\dt'
 ```
 
 データを初期化したいときは、`docker compose down -v` で DB のボリュームごと破棄してから、再度起動する。
+
+## バックアップと復元
+
+削除は元に戻せず、データは Docker のボリュームにしかないので、大事なタスクを入れるならときどきバックアップを取る（自動化はしていない）。
+
+```bash
+scripts/backup-db.sh                  # backups/taskboard-日時.sql に保存（Git の管理対象外）
+scripts/backup-db.sh ~/Documents/tb   # 保存先を指定する場合
+```
+
+復元すると、**現在のデータはバックアップの内容に置き換わる**（バックアップ後の変更は失われる）。必要なら先に現在のデータもバックアップする。
+
+1. サーバーを停止する（起動したターミナルで `Ctrl+C`）
+2. `scripts/start-db.sh` で DB だけを起動する
+3. 次を実行する（ファイル名は復元したいものに置き換える。途中で失敗した場合は、何も変更されない）
+
+```bash
+cd task-board/backend
+docker compose exec -T postgres psql -U taskboard -d taskboard -v ON_ERROR_STOP=1 --single-transaction < ../../backups/taskboard-YYYYMMDD-HHMMSS.sql
+```
+
+4. サーバーを起動し直して、画面で内容を確認する
 
 ## テスト
 
@@ -116,7 +139,7 @@ Testcontainers が PostgreSQL のコンテナを自動で起動するため、Do
 .
 ├── README.md
 ├── CLAUDE.md                 開発ルール（Git 運用・サーバー起動ルール）
-├── scripts/                  起動スクリプト・固定ポート定義（ports.env）
+├── scripts/                  起動・バックアップのスクリプト、固定ポート定義（ports.env）
 ├── .github/                  Issue テンプレート・PR テンプレート
 └── task-board/
     ├── backend/              Spring Boot（Gradle・compose.yaml・テスト）
