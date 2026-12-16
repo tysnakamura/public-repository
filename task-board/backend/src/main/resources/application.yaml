@@ -5,6 +5,12 @@ spring:
     url: jdbc:postgresql://127.0.0.1:5432/taskboard
     username: taskboard
     password: taskboard
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          # 画面のファイルは毎回サーバーに更新を確認させる（変わっていなければ 304）。更新後に古い画面が出るのを防ぐ
+          no-cache: true
 
 server:
   address: 127.0.0.1
