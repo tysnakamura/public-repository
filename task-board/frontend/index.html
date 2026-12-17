@@ -17,6 +17,7 @@
     <button type="button" id="board-delete" class="danger">削除</button>
     <form id="search-form" class="search" role="search">
       <input id="search-input" type="text" maxlength="100" placeholder="カードを検索（タイトル・説明文）" aria-label="カードを検索" autocomplete="off">
+      <button type="submit">検索</button>
       <button type="button" id="search-clear" hidden>クリア</button>
     </form>
   </header>
@@ -26,7 +27,7 @@
   <main id="board" aria-label="ボード"></main>
 
   <!-- カードダイアログ（追加・編集） -->
-  <dialog id="card-dialog">
+  <dialog id="card-dialog" aria-labelledby="card-dialog-title">
     <form id="card-form" novalidate>
       <h2 id="card-dialog-title">カードを追加</h2>
       <label for="c-title">タイトル（必須・50文字まで）</label>
@@ -54,7 +55,7 @@
   </dialog>
 
   <!-- ボードダイアログ（作成・名前変更） -->
-  <dialog id="board-dialog">
+  <dialog id="board-dialog" aria-labelledby="board-dialog-title">
     <form id="board-form" novalidate>
       <h2 id="board-dialog-title">ボードを作成</h2>
       <label for="b-name">ボード名（必須・30文字まで）</label>
@@ -69,7 +70,7 @@
   </dialog>
 
   <!-- 列ダイアログ（追加・名前変更） -->
-  <dialog id="column-dialog">
+  <dialog id="column-dialog" aria-labelledby="column-dialog-title">
     <form id="column-form" novalidate>
       <h2 id="column-dialog-title">列を追加</h2>
       <label for="l-name">列名（必須・20文字まで）</label>
