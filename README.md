@@ -116,6 +116,10 @@ export JAVA_HOME=~/.jdks/temurin-25/Contents/Home
 
 Testcontainers が PostgreSQL のコンテナを自動で起動するため、Docker Desktop の起動が必要。ボード・列・カード・移動・検索の API を、異常系（400 / 404 / 409）を含めて検証している。
 
+## 品質チェック
+
+`./gradlew check`（上の「テスト」と同じ準備が必要）で、テストに加えて、静的解析（コンパイラ警告・Checkstyle・SpotBugs）と画面の lint（ESLint・Stylelint・html-validate）を実行する。Node は Gradle が取得する。PR と `main` への push では、GitHub Actions が同じものを実行する。指摘の一覧と設定は [品質チェック](task-board/docs/07-quality-check.md) を参照。
+
 ## API
 
 | メソッド | パス | 内容 |
@@ -163,6 +167,7 @@ Testcontainers が PostgreSQL のコンテナを自動で起動するため、Do
 | [04 データベース設計](task-board/docs/04-database-design.md) | ER 図・テーブル定義・制約 |
 | [05 技術スタック](task-board/docs/05-tech-stack.md) | 技術選定の理由、使用バージョン、構成、起動方法 |
 | [06 API・処理設計](task-board/docs/06-api-design.md) | エンドポイント、入力検証、処理・ドラッグ&ドロップの方式 |
+| [07 品質チェック](task-board/docs/07-quality-check.md) | レビューの指摘と対応、導入したチェック |
 
 ## 開発ルール
 
