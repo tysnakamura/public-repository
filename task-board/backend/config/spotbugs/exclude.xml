@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 除外するときは、理由を必ず書く。 -->
+<FindBugsFilter>
+  <!--
+    List を持つ record（リクエスト・レスポンスの DTO）への「内部表現の暴露」。
+    JSON との受け渡しにだけ使い、作った後に書き換えないので、防御的コピーはしない。
+  -->
+  <Match>
+    <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+    <Or>
+      <Class name="com.example.taskboard.board.BoardDetail"/>
+      <Class name="com.example.taskboard.board.BoardDetail$ColumnView"/>
+      <Class name="com.example.taskboard.column.ColumnOrderRequest"/>
+    </Or>
+  </Match>
+</FindBugsFilter>

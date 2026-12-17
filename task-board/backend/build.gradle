@@ -1,5 +1,7 @@
 plugins {
 	id 'java'
+	id 'checkstyle'
+	id 'com.github.spotbugs' version '6.5.15'
 	id 'org.springframework.boot' version '4.2.0'
 	id 'io.spring.dependency-management' version '1.1.7'
 }
@@ -33,6 +35,28 @@ dependencies {
 	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
 	testImplementation 'org.testcontainers:testcontainers-postgresql'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// 静的解析。すべて ./gradlew check で実行される。
+tasks.withType(JavaCompile).configureEach {
+	// processing は、注釈プロセッサを使わないための通知なので除く
+	options.compilerArgs += ['-Xlint:all,-processing', '-Werror']
+}
+
+checkstyle {
+	toolVersion = '14.5.0'
+	maxWarnings = 0
+}
+
+spotbugs {
+	toolVersion = '4.10.5'
+	excludeFilter = file('config/spotbugs/exclude.xml')
+}
+
+tasks.withType(com.github.spotbugs.snom.SpotBugsTask).configureEach {
+	reports {
+		html.required = true
+	}
 }
 
 tasks.named('test') {
