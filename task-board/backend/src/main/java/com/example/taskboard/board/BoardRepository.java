@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -59,7 +60,7 @@ class BoardRepository {
 			cardQuery = cardQuery.param("pattern", "%" + escapeLike(keyword) + "%");
 		}
 		cardQuery
-				.query((rs, n) -> {
+				.query((RowCallbackHandler) rs -> {
 					cardsByColumn.computeIfAbsent(rs.getLong("column_id"), k -> new ArrayList<>())
 							.add(new BoardDetail.CardView(
 									rs.getLong("id"),
@@ -70,9 +71,7 @@ class BoardRepository {
 									rs.getInt("position"),
 									rs.getObject("created_at", OffsetDateTime.class),
 									rs.getObject("updated_at", OffsetDateTime.class)));
-					return null;
-				})
-				.list();
+				});
 
 		List<BoardDetail.ColumnView> columns = jdbc.sql("""
 				SELECT id, name, position, is_done
