@@ -6,11 +6,18 @@ body { margin: 0; font-family: system-ui, "Hiragino Sans", "Yu Gothic", sans-ser
 
 button, select, input, textarea { font: inherit; }
 button { cursor: pointer; border: 1px solid #c4c9d2; background: #fff; border-radius: 6px; padding: 6px 12px; }
-button:hover:not(:disabled) { background: #eef1f5; }
+.menu button { border: none; border-radius: 0; text-align: left; }
 button:disabled { opacity: .45; cursor: not-allowed; }
+button:hover:not(:disabled) { background: #eef1f5; }
 button.primary { background: #2b6cb0; border-color: #2b6cb0; color: #fff; }
 button.primary:hover:not(:disabled) { background: #245a94; }
 button.danger { color: #b42318; border-color: #e3b1ab; }
+dialog { border: none; border-radius: 10px; padding: 20px; width: min(420px, 92vw); box-shadow: 0 8px 30px rgb(0 0 0 / 30%); }
+dialog::backdrop { background: rgb(0 0 0 / 40%); }
+dialog h2 { margin: 0 0 12px; font-size: 17px; }
+dialog label { display: block; font-size: 13px; margin-top: 10px; color: #444; }
+dialog input[type="text"], dialog input[type="date"], dialog textarea, dialog select { width: 100%; padding: 6px 8px; border: 1px solid #c4c9d2; border-radius: 6px; margin-top: 4px; }
+
 .app-header { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: #fff; border-bottom: 1px solid #dde1e7; flex-wrap: wrap; }
 .app-header h1 { font-size: 18px; margin: 0 12px 0 0; }
 .app-header select { padding: 6px 8px; min-width: 160px; border: 1px solid #c4c9d2; border-radius: 6px; }
@@ -25,9 +32,9 @@ button.danger { color: #b42318; border-color: #e3b1ab; }
 .column-head .done-badge { font-size: 11px; background: #d4edda; color: #1d5a2c; padding: 1px 6px; border-radius: 10px; margin-left: 4px; font-weight: normal; }
 
 .cards { display: flex; flex-direction: column; gap: 8px; min-height: 24px; }
-.card { background: #fff; border-radius: 6px; padding: 8px 10px; box-shadow: 0 1px 2px rgba(0,0,0,.15); cursor: pointer; }
+.card { background: #fff; border-radius: 6px; padding: 8px 10px; box-shadow: 0 1px 2px rgb(0 0 0 / 15%); cursor: pointer; }
 .card.dragging { opacity: .4; }
-.card:hover { box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.card:hover { box-shadow: 0 2px 6px rgb(0 0 0 / 25%); }
 .add-card { background: transparent; border: none; color: #444; text-align: left; }
 .card-top { display: flex; gap: 6px; align-items: flex-start; }
 .card-title { font-size: 14px; word-break: break-all; }
@@ -37,21 +44,15 @@ button.danger { color: #b42318; border-color: #e3b1ab; }
 .badge.low { background: #e3e5e8; color: #555; }
 .card-due { font-size: 12px; color: #555; margin-top: 4px; }
 .card-due.overdue { color: #d92d20; font-weight: bold; }
-.empty { text-align: center; color: #777; margin: 40px auto; }
+.empty { text-align: center; color: #5f6368; margin: 40px auto; }
 
-dialog { border: none; border-radius: 10px; padding: 20px; width: min(420px, 92vw); box-shadow: 0 8px 30px rgba(0,0,0,.3); }
-dialog::backdrop { background: rgba(0,0,0,.4); }
-dialog h2 { margin: 0 0 12px; font-size: 17px; }
-dialog label { display: block; font-size: 13px; margin-top: 10px; color: #444; }
-dialog input[type=text], dialog input[type=date], dialog textarea, dialog select { width: 100%; padding: 6px 8px; border: 1px solid #c4c9d2; border-radius: 6px; margin-top: 4px; }
 .error { color: #d92d20; font-size: 12px; margin: 4px 0 0; }
 .error:empty { display: none; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 .actions .left { margin-right: auto; }
 dialog label.check { display: flex; gap: 6px; align-items: center; }
 .menu-btn { border: none; background: transparent; padding: 2px 8px; font-size: 16px; }
-.menu { position: absolute; right: 0; top: 100%; z-index: 10; background: #fff; border: 1px solid #c4c9d2; border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,.15); display: flex; flex-direction: column; min-width: 110px; }
-.menu button { border: none; border-radius: 0; text-align: left; }
+.menu { position: absolute; right: 0; top: 100%; z-index: 10; background: #fff; border: 1px solid #c4c9d2; border-radius: 6px; box-shadow: 0 4px 12px rgb(0 0 0 / 15%); display: flex; flex-direction: column; min-width: 110px; }
 .add-column { flex: 0 0 160px; }
 .search { display: flex; gap: 6px; margin-left: 12px; }
 .search input { width: 260px; padding: 6px 8px; border: 1px solid #c4c9d2; border-radius: 6px; font: inherit; }

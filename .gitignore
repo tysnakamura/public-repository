@@ -3,3 +3,9 @@
 
 # Gradle のキャッシュ
 .gradle/
+
+# ビルド成果物（backend/ 以外の場所にできたものも含む）
+build/
+
+# 画面の lint ツール
+node_modules/

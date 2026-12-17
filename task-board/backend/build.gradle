@@ -1,5 +1,8 @@
 plugins {
 	id 'java'
+	id 'checkstyle'
+	id 'com.github.spotbugs' version '6.5.15'
+	id 'com.github.node-gradle.node' version '7.1.0'
 	id 'org.springframework.boot' version '4.2.0'
 	id 'io.spring.dependency-management' version '1.1.7'
 }
@@ -33,6 +36,47 @@ dependencies {
 	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
 	testImplementation 'org.testcontainers:testcontainers-postgresql'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// 静的解析。すべて ./gradlew check で実行される。
+tasks.withType(JavaCompile).configureEach {
+	// processing は、注釈プロセッサを使わないための通知なので除く
+	options.compilerArgs += ['-Xlint:all,-processing', '-Werror']
+}
+
+checkstyle {
+	toolVersion = '14.5.0'
+	maxWarnings = 0
+}
+
+spotbugs {
+	toolVersion = '4.10.5'
+	excludeFilter = file('config/spotbugs/exclude.xml')
+}
+
+tasks.withType(com.github.spotbugs.snom.SpotBugsTask).configureEach {
+	reports {
+		html.required = true
+	}
+}
+
+// 画面の lint。Node は Gradle が取得するので、PC への導入は不要（設定は ../package.json）。
+node {
+	download = true
+	version = '26.15.0'
+	nodeProjectDir = file('..')
+	npmInstallCommand = 'ci' // package-lock.json のとおりに入れる
+}
+
+tasks.register('lintFrontend', com.github.gradle.node.npm.task.NpmTask) {
+	group = 'verification'
+	description = '画面（frontend/）を ESLint / Stylelint / html-validate で検査する'
+	dependsOn tasks.named('npmInstall')
+	args = ['run', 'lint']
+}
+
+tasks.named('check') {
+	dependsOn tasks.named('lintFrontend')
 }
 
 tasks.named('test') {

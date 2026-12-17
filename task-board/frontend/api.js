@@ -1,4 +1,5 @@
 'use strict';
+/* exported api */
 // サーバーとの通信（fetch のラッパー）。失敗はすべて Error として投げる。
 
 async function request(path, method = 'GET', body) {

@@ -15,6 +15,12 @@ const MAX_COLUMNS = 8;
 
 const $ = (s) => document.querySelector(s);
 
+// 描画し直すと要素が作り直されるので、操作していた場所にフォーカスを戻す
+function focusInColumn(columnId, selector) {
+  const target = document.querySelector('.column[data-id="' + columnId + '"] ' + selector);
+  if (target) target.focus();
+}
+
 function el(tag, props = {}, children = []) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
@@ -75,7 +81,7 @@ function renderSortSelect(col) {
   select.addEventListener('change', () => {
     sortModes.set(col.id, select.value);
     render();
-    document.querySelector('.column[data-id="' + col.id + '"] .column-sort select').focus(); // 描画し直しても操作を続けられるように
+    focusInColumn(col.id, '.column-sort select');
   });
   return el('label', { class: 'column-sort' }, [document.createTextNode('並び順'), select]);
 }
@@ -127,10 +133,16 @@ function renderColumn(col) {
       col.isDone ? el('span', { class: 'done-badge', text: '完了列' }) : null,
     ]),
     el('button', { type: 'button', class: 'menu-btn', 'aria-label': col.name + 'のメニュー', text: '⋮',
-      onclick: (e) => { e.stopPropagation(); openMenuId = openMenuId === col.id ? null : col.id; render(); } }),
+      'aria-expanded': String(openMenuId === col.id),
+      onclick: (e) => {
+        e.stopPropagation();
+        openMenuId = openMenuId === col.id ? null : col.id;
+        render();
+        focusInColumn(col.id, '.menu-btn');
+      } }),
     openMenuId === col.id
       ? el('div', { class: 'menu' }, [
-          el('button', { type: 'button', text: '名前変更', onclick: () => { openMenuId = null; openColumnDialog(col); } }),
+          el('button', { type: 'button', text: '名前変更', onclick: () => { closeMenu(); openColumnDialog(col); } }),
           el('button', { type: 'button', text: '削除', onclick: () => deleteColumn(col) }),
         ])
       : null,
@@ -174,7 +186,11 @@ function renderCard(card, col) {
   const node = el('div', { class: 'card', 'data-id': card.id, tabindex: '0', role: 'button',
     draggable: 'true',
     onclick: () => openCardDialog(col, card),
-    onkeydown: (e) => { if (e.key === 'Enter') openCardDialog(col, card); } }, [
+    onkeydown: (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return; // role="button" は Enter と Space の両方で押せる
+      e.preventDefault(); // Space でのスクロールと、開いたダイアログへのキー入力を防ぐ
+      openCardDialog(col, card);
+    } }, [
     el('div', { class: 'card-top' }, [
       el('span', { class: 'badge ' + card.priority, text: PRIORITY_LABEL[card.priority] || card.priority }),
       el('span', { class: 'card-title', text: card.title }),
@@ -352,10 +368,17 @@ function applySearch() {
   else render();
 }
 
-$('#search-input').addEventListener('input', () => {
+function scheduleSearch() {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(applySearch, 150); // 入力が止まったら検索する（N-02: 操作から反映まで0.3秒以内）
+}
+
+// 日本語入力の変換中は検索せず、確定してから検索する
+$('#search-input').addEventListener('input', (e) => {
+  if (e.isComposing) clearTimeout(searchTimer);
+  else scheduleSearch();
 });
+$('#search-input').addEventListener('compositionend', scheduleSearch);
 $('#search-form').addEventListener('submit', (e) => { e.preventDefault(); applySearch(); });
 $('#search-clear').addEventListener('click', () => {
   $('#search-input').value = '';
@@ -443,8 +466,18 @@ function deleteColumn(col) {
   runAction(() => api.deleteColumn(col.id), reloadCurrent);
 }
 
-// 列メニューを、外側のクリックで閉じる
+// 開いている列メニューを閉じて、開いたボタンにフォーカスを戻す
+function closeMenu() {
+  const id = openMenuId;
+  if (id === null) return;
+  openMenuId = null;
+  render();
+  focusInColumn(id, '.menu-btn');
+}
+
+// 列メニューは、外側のクリックか Esc キーで閉じる
 document.addEventListener('click', () => { if (openMenuId !== null) { openMenuId = null; render(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
 
 async function init() {
   try {

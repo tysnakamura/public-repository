@@ -30,12 +30,13 @@
 | ドラッグ&ドロップ | HTML5 Drag and Drop API | 標準APIで外部ライブラリが不要。ブラウザの仕組みを学べる。 | SortableJS：簡単だが、学習目標に反する。 |
 | 入力ダイアログ | `<dialog>` 要素 | 標準で、モーダル表示と Esc キーで閉じる動作（N-09）を備える。 | 自作のモーダル：実装が増える。 |
 | 実行環境 | 自分のPC（localhost） | 公開・デプロイの手間とセキュリティ要件を省ける。 | クラウド公開：認証・運用の要件が増える（対象外）。 |
+| 静的解析・lint | Checkstyle / SpotBugs / ESLint / Stylelint / html-validate | `./gradlew check` でまとめて実行する（[品質チェック](07-quality-check.md)）。画面の lint は開発時だけの依存で、配信する画面に外部ライブラリは入らない（N-05・N-10）。 | Prettier / Spotless（書式の自動整形）：今回は導入しない。 |
 | バージョン管理 | Git / GitHub | すでにリポジトリがあり、変更履歴を残せる。 | — |
 | 開発環境 | Cursor（エディタ）+ JDK 25 + Docker Desktop | 利用中の環境に、Java の実行とDBの起動に必要なものを足す。 | — |
 
 - Spring Boot に公式の LTS は無く、マイナー系統ごとに OSS サポート期間がある（4.2 は2027年12月末まで）。プロジェクト作成時点（2026年12月）の最新の安定版 4.2.0 を使う。本書の採用判断は、版が上がっても変わらない。
 - Java の LTS は 17 / 21 / 25（次は2027年9月の 29）。JDK は Eclipse Temurin 25 を `~/.jdks/temurin-25` に置き、`JAVA_HOME` で指定する。
-- ライブラリは、Spring Web・Validation・JDBC・Flyway・PostgreSQL JDBC ドライバ・（テスト用）Testcontainers に絞る。Lombok などの追加ライブラリは入れない（DTOは record で足りる）。
+- ライブラリは、Spring Web・Validation・JDBC・Flyway・PostgreSQL JDBC ドライバ・Actuator（起動確認用の health）・（テスト用）Testcontainers に絞る。Lombok などの追加ライブラリは入れない（DTOは record で足りる）。
 - Spring Data JPA は採用しないので、依存に含めない。含めると接続設定やDDLの自動生成が混ざり、Flyway と二重管理になる。
 
 ### 2.1 使用バージョン一覧（実装で確定した版）
@@ -81,7 +82,7 @@
 
 | 技術 | バージョン | 備考 |
 |---|---|---|
-| HTML / CSS / JavaScript | ブラウザ標準（Chrome 最新版の対応範囲） | ビルドなし。`package.json` や npm の依存はない |
+| HTML / CSS / JavaScript | ブラウザ標準（Chrome 最新版の対応範囲） | ビルドなし。`task-board/package.json` は lint ツール（開発時のみ）用 |
 | 外部ライブラリ・CDN | なし | N-05・N-10（オフライン動作）による |
 | ブラウザ標準API | fetch、HTML5 Drag and Drop、`<dialog>` | 追加導入なし |
 
@@ -196,7 +197,7 @@ docker compose exec postgres psql -U taskboard -d taskboard -c '\dt'   # boards 
 
 ## 7. 実装の順序
 
-1. 土台：Spring Initializr でプロジェクトを作成し、サーバーが起動することを確認する（完了。DBの自動構成は暫定で除外中）。続けて、`compose.yaml` で PostgreSQL を起動してDBに接続できることを確認する
+1. 土台：Spring Initializr でプロジェクトを作成し、サーバーが起動することを確認する（完了）。続けて、`compose.yaml` で PostgreSQL を起動してDBに接続できることを確認する
 2. DB：`V1__init.sql` を書き、Flyway でテーブルを作る。SQLで直接動作を確認する
 3. サーバー：ボード・列・カードのAPI（検証とトランザクションを含む）。画面なしで、curl とテストで動作を確認する
 4. 画面の骨組み：`frontend/` に、列とカードの静的な見た目を作る（`prototype/` を元にする）（完了。読み取り表示と合わせて実装済み）

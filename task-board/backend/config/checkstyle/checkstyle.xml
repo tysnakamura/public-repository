@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<!DOCTYPE module PUBLIC "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
+          "https://checkstyle.org/dtds/configuration_1_3.dtd">
+<!-- 誤りにつながりやすい書き方と、基本の命名だけを検査する。書式（タブなど）は Spring Initializr の形のまま変えない。 -->
+<module name="Checker">
+  <property name="charset" value="UTF-8"/>
+  <property name="severity" value="error"/>
+
+  <module name="NewlineAtEndOfFile"/>
+  <module name="LineLength">
+    <property name="max" value="140"/>
+    <property name="ignorePattern" value="^(package|import) |https?://|message = "/>
+  </module>
+
+  <module name="TreeWalker">
+    <!-- import -->
+    <module name="AvoidStarImport"/>
+    <module name="RedundantImport"/>
+    <module name="UnusedImports"/>
+
+    <!-- 命名（テストのメソッド名は日本語なので、MethodName は使わない） -->
+    <module name="TypeName"/>
+    <!-- ロガー（log）は定数名の規則の対象外（SLF4J の慣例） -->
+    <module name="ConstantName">
+      <property name="format" value="^(log|[A-Z][A-Z0-9]*(_[A-Z0-9]+)*)$"/>
+    </module>
+    <module name="MemberName"/>
+    <module name="ParameterName"/>
+    <module name="LocalVariableName"/>
+    <module name="PackageName"/>
+
+    <!-- 誤りになりやすい書き方 -->
+    <module name="NeedBraces"/>
+    <module name="EmptyBlock">
+      <property name="option" value="text"/>
+    </module>
+    <module name="EmptyStatement"/>
+    <module name="EqualsHashCode"/>
+    <module name="StringLiteralEquality"/>
+    <module name="FallThrough"/>
+    <module name="MissingSwitchDefault"/>
+    <module name="ModifierOrder"/>
+    <module name="RedundantModifier"/>
+    <module name="OneStatementPerLine"/>
+    <module name="UpperEll"/>
+  </module>
+</module>
